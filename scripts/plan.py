@@ -44,9 +44,24 @@ def main():
         raise ValueError('Release repository and branding.repository differ')
     tree = command('git', 'ls-tree', 'HEAD', '--', '.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE')
     fingerprint = hashlib.sha256(f'{sha}\n{tree}\n{channel}'.encode()).hexdigest()
-    releases = api(f'repos/{repo}/releases?per_page=100')
-    latest = next((r for r in releases if not r['draft'] and r['prerelease'] == (channel=='beta')), {})
-    required = f'build-fingerprint={fingerprint}' not in (latest.get('body') or '') or os.getenv('FORCE') == 'true'
+    releases = json.loads(command('gh', 'release', 'list', '--repo', repo, '--limit', '100', '--json', 'tagName,isDraft,isPrerelease'))
+    latest = next((r for r in releases if not r['isDraft'] and r['isPrerelease'] == (channel == 'beta')), None)
+    required = True
+    if latest:
+        previous = json.loads(command('gh', 'release', 'download', latest['tagName'], '--repo', repo, '--pattern', 'build.json', '--output', '-'))
+        if previous['sha'] == sha and previous['channel'] == channel:
+            if previous['fingerprint'] == fingerprint:
+                required = False
+            else:
+                # A change limited to release detection does not affect compiled packages.
+                commit = previous['recipe']
+                if not re.fullmatch('[a-f0-9]{40}', commit): raise ValueError('Invalid recipe SHA in release')
+                if subprocess.run(['git', 'cat-file', '-e', commit], stderr=subprocess.DEVNULL).returncode:
+                    command('git', 'fetch', '--depth=1', 'origin', commit)
+                result = subprocess.run(['git', 'diff', '--quiet', commit, 'HEAD', '--', '.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE', ':(exclude)scripts/plan.py'])
+                if result.returncode not in (0, 1): raise RuntimeError('Cannot compare release recipes')
+                required = result.returncode == 1
+    required = required or os.getenv('FORCE') == 'true'
     n = int(os.environ['GITHUB_RUN_NUMBER'])
     version = f'1.0.{n}'
     data = dict(ref=ref, sha=sha, channel=channel, fingerprint=fingerprint, build=n, version=version,
