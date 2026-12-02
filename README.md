@@ -14,7 +14,7 @@ python3 scripts/validate.py
 
 ## 品牌配置
 
-修改 `config/branding.json` 与 `branding/original/avatar.jpg`。软件名称、Android 包名和 Windows 应用标识首次发布后应保持稳定。Windows 与 Android 使用独立标识，因此可以与官方客户端并存。
+修改 `config/branding.json` 与 `branding/original/avatar.jpg`。软件名称、Android 包名和 Windows 应用标识中，应用标识首次发布后应保持稳定。Windows 与 Android 使用独立标识，因此可以与官方客户端并存。
 
 ## Secrets
 
@@ -25,3 +25,17 @@ Beta 构建可以在缺少 Android 签名密钥时生成明确标记的测试 AP
 推送品牌、脚本或锁定文件会触发检查。每日定时任务只在上游版本或构建指纹变化时编译。手动运行支持指定上游 tag 或完整 commit SHA。发布阶段会生成安装包、SHA256 文件、更新清单及对应源码包。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
+
+## 配置与更新
+
+`displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。替换 `logo` 指向的原图后，构建会重新生成 Android 自适应图、启动图、程序内头像、托盘、Linux 图标及 Windows 安装图标；主分支仅保存原始头像。`colors.primary` 设置默认主题色，`panel.defaultUrl` 预填新用户的主控地址。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+
+`channel` 默认 `beta`。稳定版读取本仓库最新正式 Release 的 `latest.json`。测试版读取 `channels` 分支的 `beta/latest.json`。`updateUrl` 支持 HTTPS 清单地址及 `{channel}` 占位符。自定义服务器可镜像清单，清单中的包地址默认使用本仓库 GitHub Release。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，发布详情的 `build.json` 记录对应上游版本、提交和核心提交。
+
+## 构建和恢复
+
+Actions 每日 UTC 19:23 检查稳定 tag，并响应构建输入的变更。也可在 **Actions → Track, build and publish MeowX → Run workflow** 指定 tag 或完整 SHA。更换签名或调试已有成功构建时可以选择 `force`。GitHub 默认令牌负责发布。无需额外 PAT、CDN 或对象存储账户。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
+
+请在需要覆盖安装前配置固定 Android 签名，备份同一把 JKS。每个全新 runner 使用的临时测试密钥可能不同，Android 会拒绝不同证书的覆盖安装。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
+
+编译或补丁失败时查看失败步骤与 `upstream.lock` 中对应契约，修正后重新运行。客户端可继续使用已有安装。需要撤回一条测试更新时，将 `channels` 分支的 `beta/latest.json` 恢复至上一条已验证清单。更新器只安装更高版本，恢复已安装版本须使用备份与已验证的旧安装包。对象存储将来可以消费 `latest.json`、`SHA256SUMS` 和已验证的文件，当前发布器为 `scripts/release.sh`。

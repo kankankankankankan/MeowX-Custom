@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.request import urlopen
 from pathlib import Path
 
 
@@ -48,6 +49,21 @@ def main():
     run(sys.executable,'scripts/updates.py',src,build['channel'])
     pubspec.write_text(re.sub(pattern,f"version: {build['version']}+{build['build']}",pubspec.read_text(),count=1))
     run('git','-C',core,'diff','--exit-code','HEAD')
+    font_url = 'https://raw.githubusercontent.com/openharmony/utils_system_resources/4d96c1c7158103732b687e9ea47f4454f6df3ea4/fonts/HarmonyOS_Sans_SC_Regular.ttf'
+    with urlopen(font_url, timeout=60) as response:
+        font = response.read()
+    if hashlib.sha256(font).hexdigest() != '8b193c486e7fd959598d209e3974b5f3838f07384239a9f4d05d45d06e6116ae':
+        raise ValueError('HarmonyOS font differs from the licensed original')
+    font_dir = src/'assets/fonts'
+    (font_dir/'HarmonyOS_Sans_SC_Regular.ttf').write_bytes(font)
+    for notice in Path('licenses').iterdir():
+        if notice.name != 'AGENTS.md' and notice.suffix in ('.md', '.txt'):
+            shutil.copyfile(notice, font_dir/notice.name)
+    about = src/'lib/meowx/pages/me/settings_rows.dart'
+    text = about.read_text()
+    caption = 'GPL-3.0 · 基于 Bettbox / FlClash / mihomo'
+    if text.count(caption) != 1: raise ValueError('Missing open-source notice')
+    about.write_text(text.replace(caption, caption + ' · 字体 HarmonyOS Sans'))
     recipe = src/'customization'
     recipe.mkdir()
     for n in ['.github','branding','config','licenses','scripts','patches','LICENSE','upstream.lock','README.md','AGENTS.md']:
