@@ -303,6 +303,11 @@ def _adapt_update_tests(source: Path, branding: Branding) -> int:
         updated = text.replace("https://dl.miaomiaowux.com:443/meowx/", release_base_443)
         updated = updated.replace("https://dl.miaomiaowux.com/meowx/", release_base)
         updated = updated.replace("startsWith('https://dl.miaomiaowux.com/')", "startsWith('https://github.com/')")
+        if path.name == "android_updater_test.dart" and "dio: Dio()," not in updated:
+            updated = updated.replace("import 'dart:math';", "import 'dart:math';\nimport 'package:dio/dio.dart';")
+            updated = updated.replace("    isTrusted: (_) => true,", "    dio: Dio(),\n    isTrusted: (_) => true,")
+        if path.name == "windows_updater_test.dart":
+            updated = re.sub(r"(downloadUpdateFile\(_fileFor\([^\n]*?\), )dir:", r"\1dio: Dio(), dir:", updated)
         marker = "      // MeowX-Custom GitHub redirect policy.\n"
         if path.name == "update_manifest_test.dart" and marker not in updated:
             anchor = (

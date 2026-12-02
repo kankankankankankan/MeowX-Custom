@@ -298,7 +298,9 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace("lib/common/constant.dart", "const defaultPrimaryColor = 0xFF00897B;", f"const defaultPrimaryColor = {brand.primary_argb};")
     p.replace("lib/models/meow.dart", "@Default(0xFFB02E63) int accentColor", f"@Default({brand.primary_argb}) int accentColor")
     p.replace("lib/meowx/theme/m3.dart", "static const brandSeed = Color(0xFFB02E63);", f"static const brandSeed = Color({brand.primary_argb});")
-    p.replace("lib/meowx/theme/m3.dart", "('玫瑰', 0xFFB02E63),", f"('品牌', {brand.primary_argb}),")
+    preset_name = "玫瑰" if brand.primary_hex == "#B02E63" else "品牌"
+    p.replace("lib/meowx/theme/m3.dart", "('玫瑰', 0xFFB02E63),", f"('{preset_name}', {brand.primary_argb}),")
+    p.replace("test/meowx/pages/appearance_test.dart", "'玫瑰'", f"'{preset_name}'", count=3)
     p.replace("lib/meowx/pages/me/settings_rows.dart", "https://github.com/mmwx-group/meowC", brand.repository)
     p.replace("lib/common/external_control.dart", "MeowX is not running", f"{brand.display_name} is not running")
 
@@ -468,6 +470,24 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace("lib/meowx/app/linux_url_scheme.dart", "Comment=MeowX (AppImage) link handler", f"Comment={brand.display_name} (AppImage) link handler")
     p.replace("lib/meowx/app/linux_url_scheme.dart", "Icon=meowx\\n", f"Icon={brand.linux_icon_name}\\n")
     p.replace("lib/meowx/app/linux_url_scheme.dart", "StartupWMClass=com.miaomiaowux.app", f"StartupWMClass={brand.linux_application_id}")
+
+    settings = json.loads(CONFIG_PATH.read_text())
+    def url_literal(value: str) -> str:
+        if value and (urlparse(value).scheme != "https" or not urlparse(value).hostname or any(c in value for c in "'\\$\r\n")):
+            raise IdentityError("Brand links and panel defaults require HTTPS")
+        return "'" + value + "'"
+
+    panel_default = url_literal(settings["panel"]["defaultUrl"])
+    if panel_default != "''":
+        p.replace("lib/meowx/pages/me/account_card.dart", "text: account.host)", f"text: account.host.isEmpty ? {panel_default} : account.host)")
+    rows = "lib/meowx/pages/me/settings_rows.dart"
+    if not settings["features"]["showCoreVersion"]:
+        p.replace(rows, "if (meowCoreVersion.isNotEmpty) MeRow", "if (false && meowCoreVersion.isNotEmpty) MeRow")
+    links = [(label, url_literal(settings["links"][key])) for key, label in (("website", "官方网站"), ("support", "客服"), ("help", "帮助文档")) if settings["links"][key]]
+    if links and settings["features"]["showLinks"]:
+        anchor = "        MeRow(\n          label: S.openSourceLicense,"
+        entries = "".join(f"        MeRow(label: '{label}', chevron: true, onTap: () => globalState.openUrl({url})),\n" for label, url in links)
+        p.replace(rows, anchor, entries + anchor)
 
     return p
 

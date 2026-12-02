@@ -6,3 +6,5 @@
 *.py[cod]
 __pycache__/
 .DS_Store
+/build.json
+/bundles/

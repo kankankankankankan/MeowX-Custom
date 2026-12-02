@@ -1,0 +1,65 @@
+diff --git a/lib/common/http.dart b/lib/common/http.dart
+index fb72d08..32a6466 100644
+--- a/lib/common/http.dart
++++ b/lib/common/http.dart
+@@ -17,7 +17,6 @@ class BettboxHttpOverrides extends HttpOverrides {
+   @override
+   HttpClient createHttpClient(SecurityContext? context) {
+     final client = super.createHttpClient(context);
+-    client.badCertificateCallback = (_, _, _) => true;
+     client.findProxy = handleFindProxy;
+     return client;
+   }
+diff --git a/lib/common/request.dart b/lib/common/request.dart
+index 2fa4bef..b1fb3ee 100644
+--- a/lib/common/request.dart
++++ b/lib/common/request.dart
+@@ -39,7 +39,7 @@ class Request {
+   late final _subscriptionHttp = SubscriptionHttp(
+     userAgent: () => globalState.ua,
+     proxyFor: BettboxHttpOverrides.handleFindProxy,
+-    acceptBadCertificates: true,
++    acceptBadCertificates: false,
+     bypassDirect: _vpnBypassDirect,
+   );
+ 
+@@ -68,7 +68,7 @@ class Request {
+         headers: headers,
+         connectTimeout: connectTimeout,
+         readTimeout: SubscriptionHttp.receiveTimeout,
+-        insecure: true,
++        insecure: false,
+       );
+       return reply == null ? null : SubscriptionHttp.nativeResponse(url, options, reply);
+     }
+diff --git a/lib/meowx/state/exit_ip.dart b/lib/meowx/state/exit_ip.dart
+index 57bac7c..705bbfa 100644
+--- a/lib/meowx/state/exit_ip.dart
++++ b/lib/meowx/state/exit_ip.dart
+@@ -88,8 +88,7 @@ class ExitIpController extends Notifier<ExitIpState> {
+     final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 6), receiveTimeout: const Duration(seconds: 6), responseType: ResponseType.plain));
+     dio.httpClientAdapter = IOHttpClientAdapter(
+       createHttpClient: () => HttpClient()
+-        ..findProxy = ((_) => 'PROXY 127.0.0.1:$port')
+-        ..badCertificateCallback = (_, _, _) => true,
++        ..findProxy = ((_) => 'PROXY 127.0.0.1:$port'),
+     );
+     try {
+       for (final host in _traceHosts) {
+diff --git a/test/meowx/update/update_http_test.dart b/test/meowx/update/update_http_test.dart
+index 71614e0..d6954f8 100644
+--- a/test/meowx/update/update_http_test.dart
++++ b/test/meowx/update/update_http_test.dart
+@@ -85,10 +85,10 @@ void main() {
+   setUp(() => HttpOverrides.global = BettboxHttpOverrides());
+   tearDown(() => HttpOverrides.global = null);
+ 
+-  test('全局覆盖下普通 HttpClient 接受自签证书（对照组，证明覆盖真的生效）', () async {
++  test('普通 HttpClient 拒绝不受信任的自签证书', () async {
+     final server = await _selfSignedServer();
+     addTearDown(server.close);
+-    expect(await _get(HttpClient(), Uri.parse('https://127.0.0.1:${server.port}/')), 200);
++    await expectLater(_get(HttpClient(), Uri.parse('https://127.0.0.1:${server.port}/')), throwsA(isA<HandshakeException>()));
+   });
+ 
+   test('strictHttpClient 绕开全局覆盖：自签证书握手失败', () async {
