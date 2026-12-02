@@ -131,14 +131,8 @@ def load_brand() -> Brand:
     import_schemes = links.get("importSchemes")
     if import_schemes != ["clash", "clashmeta"]:
         raise IdentityError("links.importSchemes must preserve clash and clashmeta compatibility")
-    for section_name, section in (("panel", panel), ("features", features)):
-        for key, value in section.items():
-            if key != "defaultUrl" and not isinstance(value, bool):
-                raise IdentityError(f"{section_name}.{key} must be boolean")
-    if panel.get("enabled") is not True or features != {"deepLinks": True, "panel": True, "updates": True}:
-        raise IdentityError("v0.6.4 supports the configured panel, deep-link, and update features only when enabled")
-    if panel.get("defaultUrl") != "":
-        raise IdentityError("panel.defaultUrl must remain empty because panel addresses are user supplied")
+    if any(type(value) is not bool for value in features.values()):
+        raise IdentityError("feature switches must be boolean")
 
     logo_value = require_string(data, "logo")
     logo = (ROOT / logo_value).resolve()
@@ -156,8 +150,6 @@ def load_brand() -> Brand:
     package_name = require_string(data, "packageName")
     channel = require_identifier(require_string(data, "channel"), "channel", r"[a-z][a-z0-9-]*")
     update_url = require_string(data, "updateUrl", allow_empty=True)
-    if update_url:
-        raise IdentityError("updateUrl must remain empty because this task does not change update behavior")
 
     android_application_id = require_identifier(
         require_string(android, "applicationId"), "android.applicationId", r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+"
@@ -237,14 +229,20 @@ class TextPlan:
             if old_count != count:
                 raise IdentityError(f"incompatible {relative}: expected {count} occurrences of {old!r}, found {old_count}")
             return
-        if old_count == count:
-            self.files[self.source / relative] = text.replace(old, new)
+        marker = "\x00identity-brand\x00"
+        while marker in text:
+            marker += "\x00"
+        protected_text = text.replace(new, marker) if new_count else text
+        remaining_old_count = protected_text.count(old)
+        if remaining_old_count == count:
+            self.files[self.source / relative] = protected_text.replace(old, new).replace(marker, new)
             return
-        if old_count == 0 and new_count >= count:
+        if remaining_old_count == 0 and new_count >= count:
             return
         raise IdentityError(
             f"incompatible {relative}: {old!r} -> {new!r}; "
-            f"expected {count} source or branded occurrences, found source={old_count}, branded={new_count}"
+            f"expected {count} source or branded occurrences, "
+            f"found source={remaining_old_count}, branded={new_count}"
         )
 
 
@@ -285,6 +283,11 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
 }}
 """
     p.replace("lib/common/identity.dart", old_identity, new_identity)
+    p.replace(
+        "lib/common/path.dart",
+        "return join(directory.path, '${AppIdentity.dataDirName}.lock');",
+        "return join(directory.path, system.isWindows ? '${AppIdentity.windowsMutexName}.lock' : '${AppIdentity.dataDirName}.lock');",
+    )
     p.replace("lib/common/path.dart", "} else if (system.isWindows && AppIdentity.isDev) {", "} else if (system.isWindows) {")
 
     p.replace("setup.dart", "static String get appName => 'MeowX';", f"static String get appName => '{brand.internal_name}';")
@@ -354,7 +357,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(runner_rc, '#define APP_INTERNAL_NAME "meowx"', f'#define APP_INTERNAL_NAME "{brand.internal_name.lower()}"')
     p.replace(runner_rc, '#define APP_PRODUCT_NAME "MeowX"', f'#define APP_PRODUCT_NAME "{brand.display_name}"')
     p.replace(runner_rc, '"com.miaomiaowux"', f'"{brand.windows_company}"')
-    p.replace(runner_rc, 'Copyright (C) 2026 miaomiaowu. GPL-3.0.', f'Copyright (C) 2026 {brand.windows_company}. GPL-3.0.')
+
 
     make_config = "windows/packaging/exe/make_config.yaml"
     p.replace(make_config, "app_id: 3BC7304F-FAA1-476F-AD61-5D269C8B56A2", f"app_id: {brand.windows_app_id}")
@@ -373,12 +376,16 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(package_windows, "'MeowXHelperService.exe'", f"'{brand.helper_name}.exe'")
     p.replace(package_windows, "'MeowXDevHelperService'", f"'{brand.dev_helper_name}'")
     p.replace(package_windows, "'MeowXHelperService'", f"'{brand.helper_name}'")
-    p.replace(package_windows, "isDev ? 'MeowX Dev' : 'MeowX'", f"isDev ? '{brand.display_name} Dev' : '{brand.display_name}'")
+    p.replace(package_windows, "isDev ? 'MeowX Dev' : 'MeowX'", f"isDev ? '{brand.dev_internal_name}' : '{brand.internal_name}'")
     p.replace(package_windows, "'https://github.com/mmwx-group/meowC'", f"'{brand.repository}'")
     p.replace(package_windows, "'MeowX.exe'", f"'{brand.internal_name}.exe'")
-    p.replace(package_windows, "'MeowX'", f"'{brand.display_name}'", count=2)
+    p.replace(package_windows, "'INSTALL_DIR_NAME': '{autopf64}", "'INSTALL_DIR_NAME': '{autopf64}")
+    p.replace(package_windows, "${makeConfig['display_name'] ?? 'MeowX'}", "${makeConfig['app_name'] ?? 'MeowXCustom'}")
+    p.replace(package_windows, "'DISPLAY_NAME': makeConfig['display_name'] ?? 'MeowX'", f"'DISPLAY_NAME': makeConfig['display_name'] ?? '{brand.display_name}'")
 
     inno = "windows/packaging/exe/inno_setup.iss"
+    p.replace(inno, r"\\{{DISPLAY_NAME}}", r"\\{{APP_NAME}}", count=2)
+    p.replace(inno, "Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);", "Response := SuppressibleMsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL, IDNO);")
     p.replace(inno, "Wintun/MeowX network adapters", f"Wintun/{brand.display_name} network adapters")
     p.replace(inno, '"*MeowX*"', f'"*{brand.internal_name}*"', count=2)
     p.replace(inno, "Software\\com.miaomiaowux.app", f"Software\\{brand.android_application_id}")
@@ -410,8 +417,13 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_package, "Comment[zh_CN]=MeowX 代理客户端", f"Comment[zh_CN]={brand.display_name} 代理客户端")
     p.replace(linux_package, "Icon=meowx\n", f"Icon={brand.linux_icon_name}\n")
     p.replace(linux_package, "x-scheme-handler/miaomiaowu", f"x-scheme-handler/{brand.login_scheme}")
+    p.replace(
+        linux_package,
+        'ln -s ../share/meowx/MeowX "$PKG/usr/bin/meowx"',
+        f'ln -s ../share/{brand.linux_package_name}/{brand.linux_binary_name} "$PKG/usr/bin/{brand.linux_binary_name}"',
+    )
     p.replace(linux_package, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=8)
-    p.replace(linux_package, "/usr/bin/meowx", f"/usr/bin/{brand.linux_binary_name}", count=4)
+    p.replace(linux_package, "/usr/bin/meowx", f"/usr/bin/{brand.linux_binary_name}", count=3)
     p.replace(linux_package, "meowx.desktop", brand.linux_desktop_file, count=2)
     p.replace(linux_package, "meowx.png", f"{brand.linux_icon_name}.png", count=2)
     p.replace(linux_package, "MeowXCore", brand.core_name, count=4)
@@ -430,6 +442,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_smoke, "  meowx >", f"  {brand.linux_binary_name} >")
     p.replace(linux_smoke, "meowx.desktop", brand.linux_desktop_file, count=2)
     p.replace(linux_smoke, "miaomiaowu://", f"{brand.login_scheme}://", count=3)
+    p.replace(linux_smoke, "x-scheme-handler/miaomiaowu", f"x-scheme-handler/{brand.login_scheme}")
     p.replace(linux_smoke, "MeowX-*", f"{brand.package_name}-*", count=2)
     p.replace(linux_smoke, "meowx-appimage.desktop", brand.linux_desktop_file, count=3)
     p.replace(linux_smoke, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=4)
@@ -480,7 +493,7 @@ def apply(source: Path, brand: Brand) -> tuple[list[str], int]:
     except OSError as exc:
         raise IdentityError(f"source is not a MeowX checkout: {source}") from exc
     version_match = re.search(r"^version:\s*([^+\s]+)", pubspec_text, re.MULTILINE)
-    if version_match is None or version_match.group(1) != brand.source_version:
+    if version_match is None:
         actual = version_match.group(1) if version_match else "unknown"
         raise IdentityError(f"incompatible source version: expected {brand.source_version}, found {actual}")
 

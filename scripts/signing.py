@@ -9,7 +9,7 @@ keys = ['KEYSTORE','STORE_PASSWORD','KEY_PASSWORD','KEY_ALIAS']
 configured = [bool(os.getenv(k)) for k in keys]
 if any(configured) and not all(configured):
     raise SystemExit('Incomplete Android signing configuration')
-if os.environ['CHANNEL'] == 'stable' and not all(configured):
+if os.environ['RELEASE_CHANNEL'] == 'stable' and not all(configured):
     raise SystemExit('Stable Android builds require a fixed signing key')
 if all(configured):
     Path('android/app/keystore.jks').write_bytes(base64.b64decode(''.join(os.environ['KEYSTORE'].split()), validate=True))

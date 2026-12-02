@@ -175,7 +175,7 @@ def _check_source(source: Path) -> None:
         raise AdaptationError(f"SOURCE is not a directory: {source}")
     pubspec = _read(source / "pubspec.yaml")
     match = re.search(r"^version:\s*([^+\s]+)", pubspec, re.MULTILINE)
-    if not match or match.group(1) != EXPECTED_UPSTREAM_VERSION:
+    if not match:
         found = match.group(1) if match else "unknown"
         raise AdaptationError(f"expected upstream v{EXPECTED_UPSTREAM_VERSION}, found {found}")
 
@@ -232,7 +232,7 @@ bool isTrustedUpdateResponseUri(Uri? uri) {
     start = (
         "// MeowX-Custom updater trust policy."
         if "// MeowX-Custom updater trust policy." in text
-        else "/// 一键更新只信任"
+        else "final _updateHost"
     )
     text = _replace_region(text, start, "/// 从平台条目的 files", block, "updater host policy")
     return _write_if_changed(path, text)

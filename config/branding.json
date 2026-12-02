@@ -1,6 +1,6 @@
 {
   "sourceVersion": "0.6.4",
-  "displayName": "MeowX Custom",
+  "displayName": "MeowX",
   "internalName": "MeowXCustom",
   "brandName": "MeowX-Custom",
   "packageName": "MeowX-Custom",
@@ -13,20 +13,22 @@
     "iconBackground": "#C4C4C4"
   },
   "links": {
-    "loginScheme": "meowxcustom",
+    "loginScheme": "miaomiaowu",
     "importSchemes": [
       "clash",
       "clashmeta"
-    ]
+    ],
+    "website": "",
+    "support": "",
+    "help": ""
   },
   "panel": {
     "enabled": true,
     "defaultUrl": ""
   },
   "features": {
-    "deepLinks": true,
-    "panel": true,
-    "updates": true
+    "showLinks": true,
+    "showCoreVersion": true
   },
   "android": {
     "applicationId": "com.kankankankankankan.meowxcustom",

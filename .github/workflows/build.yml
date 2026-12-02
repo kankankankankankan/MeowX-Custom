@@ -89,7 +89,7 @@ jobs:
     timeout-minutes: 120
     env:
       PLATFORM: ${{ matrix.platform }}
-      CHANNEL: ${{ needs.plan.outputs.channel }}
+      RELEASE_CHANNEL: ${{ needs.plan.outputs.channel }}
       APP_ENV: ${{ needs.plan.outputs.channel == 'stable' && 'stable' || 'pre' }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
