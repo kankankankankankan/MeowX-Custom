@@ -236,7 +236,19 @@ jobs:
           flutter build linux --release "--dart-define=APP_ENV=$APP_ENV" "--dart-define=APP_ASSET_SUFFIX=linux-$ARCH.deb"
           bash linux/packaging/package_linux.sh "$ARCH"
           mkdir -p smoke
-          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/smoke:/smoke" -v "$PWD/linux/packaging:/pkg:ro" ubuntu:22.04 bash /pkg/smoke_linux.sh ubuntu-22
+          docker run --rm --cap-add NET_ADMIN -v "$PWD/dist:/dist:ro" -v "$PWD/smoke:/smoke" -v "$PWD/linux/packaging:/pkg:ro" ubuntu:22.04 bash /pkg/smoke_linux.sh ubuntu-22
+      - if: failure()
+        run: |
+          for f in smoke/*-run.log smoke/*-cold.log; do
+            if test -f "$f"; then head -80 "$f"; fi
+          done
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: smoke-${{ matrix.arch }}
+          path: smoke/*
+          if-no-files-found: ignore
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-${{ matrix.arch }}
