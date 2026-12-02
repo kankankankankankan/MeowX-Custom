@@ -1,6 +1,6 @@
 # MeowX-Custom
 
-这是一个构建覆盖层。它在构建时固定拉取 `mmwx-group/meowC` 的上游提交，应用品牌资源与最小补丁，再发布独立的 Android 与 Windows 客户端。
+这是一个构建覆盖层。它在构建时固定拉取 `mmwx-group/meowC` 的上游提交，应用品牌资源与最小补丁，再构建独立的 Android、Windows 和 Linux 客户端。
 
 当前锁定上游版本为 `v0.6.4`，提交 `1a0c4da9051b27ecbe84f97fabaceba3ec6866aa`。上游许可证为 GPL-3.0，发布源码包包含实际构建所需的上游源码、子模块与定制文件。
 
@@ -39,3 +39,5 @@ Actions 每日 UTC 19:23 检查稳定 tag，并响应构建输入的变更。也
 请在需要覆盖安装前配置固定 Android 签名，备份同一把 JKS。每个全新 runner 使用的临时测试密钥可能不同，Android 会拒绝不同证书的覆盖安装。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
 
 编译或补丁失败时查看失败步骤与 `upstream.lock` 中对应契约，修正后重新运行。客户端可继续使用已有安装。需要撤回一条测试更新时，将 `channels` 分支的 `beta/latest.json` 恢复至上一条已验证清单。更新器只安装更高版本，恢复已安装版本须使用备份与已验证的旧安装包。对象存储将来可以消费 `latest.json`、`SHA256SUMS` 和已验证的文件，当前发布器为 `scripts/release.sh`。
+
+Linux AMD64、ARM64 使用 DEB 和 AppImage。DEB 安装时给 root 所有的核心授予 `cap_net_admin,cap_net_raw`，供 TUN 使用。AppImage 适合系统代理模式。Android 提供 ARM64 和通用 APK。Windows 上游发布工作流仅验证 AMD64。

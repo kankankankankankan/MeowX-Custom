@@ -9,7 +9,8 @@ build=$(jq -er .build "$plan")
 tag=$(jq -er .tag "$plan")
 channel=$(jq -er .channel "$plan")
 mkdir dist
-cp bundles/windows/*.exe bundles/android/*.apk dist/
+cp bundles/windows/*.exe bundles/android/*.apk bundles/android-universal/*.apk dist/
+for arch in amd64 arm64; do cp "bundles/linux-$arch/"*.deb "bundles/linux-$arch/"*.AppImage dist/; done
 mv bundles/source/source.tar.gz "dist/$tag-source.tar.gz"
 tar -xzOf "dist/$tag-source.tar.gz" ./customization/build.json > dist/build.json
 python3 scripts/manifest.py dist "$version" "$build" "$tag" "$channel"
@@ -22,7 +23,7 @@ fingerprint=$(jq -er .fingerprint "$plan")
 cat > release-notes.md <<EOF
 MeowX-Custom $version ($channel), built from [mmwx-group/meowC $upref](https://github.com/mmwx-group/meowC/commit/$sha).
 
-Windows AMD64 installer and Android ARM64 APK. A testkey APK uses this runner's test certificate. Future APKs can upgrade in place only with the same certificate. Windows binaries have no commercial Authenticode signature. The source archive includes the customized source tree, pinned proxy core, notices and build recipe.
+Windows AMD64 installer, Android ARM64 and universal APKs, and Linux AMD64/ARM64 DEB and AppImage. A testkey APK uses this runner's test certificate. Future APKs can upgrade in place only with the same certificate. Windows binaries have no commercial Authenticode signature. The source archive includes the customized source tree, pinned proxy core, notices and build recipe.
 
 [Upstream changes](https://github.com/mmwx-group/meowC/releases/tag/$upref) · [Build log](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 

@@ -10,4 +10,8 @@ tools=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | s
 "$tools/aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/badging"
 expected=$(sed -n 's/.*applicationId = "\([^"]*\)".*/\1/p' android/app/build.gradle.kts)
 grep -F "package: name='$expected' versionCode='$GITHUB_RUN_NUMBER' versionName='$VERSION'" "$RUNNER_TEMP/badging"
-grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/badging"
+if [[ "$APK_ARCH" == arm64 ]]; then
+  grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/badging"
+else
+  for abi in arm64-v8a armeabi-v7a x86_64; do grep '^native-code:' "$RUNNER_TEMP/badging" | grep -F "'$abi'"; done
+fi

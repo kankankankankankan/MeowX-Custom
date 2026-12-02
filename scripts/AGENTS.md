@@ -8,6 +8,7 @@ Parent: ../AGENTS.md
 - assets.py prepares the original avatar for the upstream resource generator.
 - updates.py binds the existing updater to the release channel and trusted package paths.
 - validate.py checks the local overlay.
+- linux.py adapts the DEB TUN permissions and checks the packaged core.
 - signing.py configures Android signing inside the runner.
 - check-apk.sh checks the packaged APK identity, architecture and signature.
 - check-installer.ps1 installs, launches and uninstalls the Windows package on the runner.
