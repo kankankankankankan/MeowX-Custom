@@ -1,0 +1,201 @@
+name: Track, build and publish MeowX
+on:
+  schedule:
+    - cron: '23 19 * * *'
+  push:
+    branches: [main]
+    paths: ['branding/**', 'config/**', 'scripts/**', 'patches/**', 'licenses/**', 'upstream.lock', 'LICENSE', '.github/workflows/build.yml']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Upstream tag or full commit SHA (empty selects latest stable)
+        type: string
+      channel:
+        description: Channel override
+        type: choice
+        options: ['', beta, stable]
+      force:
+        description: Rebuild the current fingerprint
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: meowx-publication
+  cancel-in-progress: false
+env:
+  FLUTTER_VERSION: '3.44.9'
+  GO_VERSION: '1.26.10'
+  NDK_VERSION: '28.2.13676358'
+  GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.resolve.outputs.required }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      channel: ${{ steps.resolve.outputs.channel }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_REF: ${{ inputs.ref }}
+          CHANNEL: ${{ inputs.channel }}
+          FORCE: ${{ inputs.force }}
+        run: python3 scripts/plan.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - if: steps.resolve.outputs.required == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: {name: plan, path: build.json, retention-days: 3}
+  prepare:
+    needs: plan
+    if: needs.plan.outputs.required == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mmwx-group/meowC
+          ref: ${{ needs.plan.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: plan}
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/brand"
+          "$RUNNER_TEMP/brand/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/brand/bin/python" scripts/prepare.py source
+          tar --exclude=.git -czf source.tar.gz -C source .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: {name: source, path: source.tar.gz, retention-days: 3, compression-level: 0}
+  compile:
+    needs: [plan, prepare]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows, runner: windows-2022}
+          - {platform: android, runner: ubuntu-24.04}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      CHANNEL: ${{ needs.plan.outputs.channel }}
+      APP_ENV: ${{ needs.plan.outputs.channel == 'stable' && 'stable' || 'pre' }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: source}
+      - shell: bash
+        run: |
+          tar -xzf source.tar.gz
+          rm source.tar.gz
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          targets: ${{ matrix.platform == 'android' && 'aarch64-linux-android' || 'x86_64-pc-windows-msvc' }}
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: |
+            core/go.sum
+            core/Clash.Meta/go.sum
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        if: matrix.platform == 'android'
+        with: {distribution: temurin, java-version: '17', cache: gradle}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          cache-key: flutter-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
+      - name: Fetch locked dependencies and generate Dart sources
+        shell: bash
+        run: |
+          flutter pub get --enforce-lockfile
+          dart run build_runner build -d
+      - name: Analyze and test
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter analyze --fatal-warnings lib/meowx test/meowx
+          flutter test
+      - name: Exercise Windows updater
+        if: matrix.platform == 'windows'
+        run: flutter test test/meowx/update/windows_updater_test.dart --reporter expanded
+      - name: Configure Android SDK and signing
+        if: matrix.platform == 'android'
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          ndk="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          if [[ ! -d "$ndk" ]]; then "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"; fi
+          echo "ANDROID_NDK=$ndk" >> "$GITHUB_ENV"
+          mkdir -p ~/.cargo
+          printf '[target.aarch64-linux-android]\nlinker = "%s/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"\n' "$ndk" >> ~/.cargo/config.toml
+          python3 customization/scripts/signing.py
+      - name: Compile Android ARM64
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          dart setup.dart android --arch arm64 --env "$APP_ENV"
+          bash customization/scripts/check-apk.sh
+      - name: Compile Windows AMD64 and build Inno Setup installer
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          dart setup.dart windows --arch amd64 --out core-only
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $core = @(Get-ChildItem libclash/windows/*Core.exe)
+          if ($core.Count -ne 1) { throw 'Expected one core executable' }
+          $digest = (Get-FileHash $core[0] -Algorithm SHA256).Hash.ToLower()
+          dart setup.dart windows --arch amd64 --out helper --core-hash $digest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          flutter build windows --release "--dart-define=CORE_SHA256=$digest" "--dart-define=APP_ENV=$env:APP_ENV" --dart-define=APP_ASSET_SUFFIX=windows-amd64-setup.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item customization/licenses/Wintun.txt build/windows/x64/runner/Release/Wintun-LICENSE.txt
+          dart windows/packaging/exe/package_windows.dart --arch amd64 --env $env:APP_ENV
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./customization/scripts/check-installer.ps1
+      - name: Stage installer
+        shell: bash
+        run: python customization/scripts/stage.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.platform }}
+          path: delivery/*
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+  release:
+    needs: [plan, compile, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {contents: write}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {path: bundles}
+      - run: bash scripts/release.sh

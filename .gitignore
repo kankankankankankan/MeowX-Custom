@@ -1,0 +1,8 @@
+/source/
+/dist/
+*.jks
+*.keystore
+*.p12
+*.py[cod]
+__pycache__/
+.DS_Store

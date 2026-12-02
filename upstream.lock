@@ -1,0 +1,19 @@
+{
+  "tag": "v0.6.4",
+  "sha": "1a0c4da9051b27ecbe84f97fabaceba3ec6866aa",
+  "core": "6a69e64c9fc6502ffbb812906fbbe788b8dc3638",
+  "contracts": {
+    ".github/workflows/build.yaml": "f743ea577be9a394ad1e4f1ce3e71ad7375ee6aae4d3e6bfff92963fa48e5eee",
+    ".github/workflows/ci.yaml": "2d2db1e9d13aaca33521a858a0f0799e17010876e6341b99da0b42f511a0ff05",
+    ".gitmodules": "6a3d59b4e9ee094e1f5efa6509b3245f0b450596754e0fb19213ae35a1589d73",
+    "scripts/make-brand-assets.py": "bc74e7ad9bfe39db0483a2e87a26e4f9771e9de7dd5749952f5c1fb8a091943d",
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "NOTICE.md": "c5af12b92b5a69533722a2c7823810b300254de62ba1e9b171e2b7faa7691789"
+  },
+  "wintun": {
+    "amd64": "e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce",
+    "x86": "d694fa46ab4cfebcb2632d094c7aa97278eef2f8052438621766d863ae98a931",
+    "arm": "daad267411ecdc70a0535e274d2c3e9da3d0084bdac7662cb8424dd4a031b4d9",
+    "arm64": "f7ba89005544be9d85231a9e0d5f23b2d15b3311667e2dad0debd344918a3f80"
+  }
+}
