@@ -1,6 +1,7 @@
 """Resolve a release and derive its reproducible build identity.
 [INPUT] Upstream releases, tracked customization tree and published channel state.
-[OUTPUT] Actions outputs and build.json. [POS] First stage of the build workflow.
+[OUTPUT] Build identity and release notes in build.json, plus Actions outputs and summary.
+[POS] First stage of the build workflow.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import hashlib
@@ -12,6 +13,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 UPSTREAM = 'mmwx-group/meowC'
+BUILD_PATHS = ('.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE')
 
 
 def command(*args):
@@ -20,6 +22,30 @@ def command(*args):
 
 def api(path):
     return json.loads(command('gh', 'api', path))
+
+
+def release_notes(previous, ref, sha):
+    if previous is None:
+        return [f'首次发布此渠道，基于上游 MeowX {ref}。']
+
+    notes = []
+    if previous['sha'] != sha:
+        compare = api(f"repos/{UPSTREAM}/compare/{previous['sha']}...{sha}")
+        if compare['status'] == 'ahead':
+            notes.append(f"上游 MeowX 从 {previous['ref']} 更新到 {ref}。")
+            notes.extend('上游 · ' + commit['commit']['message'].splitlines()[0]
+                         for commit in compare['commits'] if commit['commit']['message'].strip())
+            omitted = compare['total_commits'] - len(compare['commits'])
+            if omitted > 0:
+                notes.append(f'另有 {omitted} 条上游提交，详见 GitHub 版本对比。')
+        else:
+            notes.append(f"上游 MeowX 从 {previous['ref']} 切换到 {ref}。")
+    recipe = previous['recipe']
+    if not re.fullmatch('[a-f0-9]{40}', recipe):
+        raise ValueError('Invalid recipe SHA in release')
+    notes.extend('定制 · ' + subject for subject in
+                 command('git', 'log', '--first-parent', '--format=%s', f'{recipe}..HEAD', '--', *BUILD_PATHS).splitlines())
+    return list(dict.fromkeys(notes)) or ['使用相同源码重新构建安装包。']
 
 
 def main():
@@ -42,11 +68,12 @@ def main():
     repo = os.environ['GITHUB_REPOSITORY']
     if brand['repository'] != f'https://github.com/{repo}':
         raise ValueError('Release repository and branding.repository differ')
-    tree = command('git', 'ls-tree', 'HEAD', '--', '.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE')
+    tree = command('git', 'ls-tree', 'HEAD', '--', *BUILD_PATHS)
     fingerprint = hashlib.sha256(f'{sha}\n{tree}\n{channel}'.encode()).hexdigest()
     releases = json.loads(command('gh', 'release', 'list', '--repo', repo, '--limit', '100', '--json', 'tagName,isDraft,isPrerelease'))
     latest = next((r for r in releases if not r['isDraft'] and r['isPrerelease'] == (channel == 'beta')), None)
     required = True
+    previous = None
     if latest:
         previous = json.loads(command('gh', 'release', 'download', latest['tagName'], '--repo', repo, '--pattern', 'build.json', '--output', '-'))
         if previous['sha'] == sha and previous['channel'] == channel:
@@ -56,9 +83,7 @@ def main():
                 # A change limited to release detection does not affect compiled packages.
                 commit = previous['recipe']
                 if not re.fullmatch('[a-f0-9]{40}', commit): raise ValueError('Invalid recipe SHA in release')
-                if subprocess.run(['git', 'cat-file', '-e', commit], stderr=subprocess.DEVNULL).returncode:
-                    command('git', 'fetch', '--depth=1', 'origin', commit)
-                result = subprocess.run(['git', 'diff', '--quiet', commit, 'HEAD', '--', '.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE', ':(exclude)scripts/plan.py'])
+                result = subprocess.run(['git', 'diff', '--quiet', commit, 'HEAD', '--', *BUILD_PATHS, ':(exclude)scripts/plan.py'])
                 if result.returncode not in (0, 1): raise RuntimeError('Cannot compare release recipes')
                 required = result.returncode == 1
     required = required or os.getenv('FORCE') == 'true'
@@ -67,8 +92,19 @@ def main():
     data = dict(ref=ref, sha=sha, channel=channel, fingerprint=fingerprint, build=n, version=version,
                 tag=f'v{version}' + ('-beta' if channel == 'beta' else ''), recipe=command('git','rev-parse','HEAD'),
                 required=str(required).lower())
-    Path('build.json').write_text(json.dumps(data, indent=2)+'\n')
+    notes = release_notes(previous, ref, sha) if required else []
+    history = []
+    if required and latest:
+        manifest = json.loads(command('gh', 'release', 'download', latest['tagName'], '--repo', repo,
+                                      '--pattern', 'latest.json', '--output', '-'))
+        history = manifest.get('changes', [])
+    plan = dict(data, notes=notes, history=history)
+    Path('build.json').write_text(json.dumps(plan, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(data, indent=2))
+    if required and os.getenv('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+            summary.write(f"## {data['tag']} 更新内容\n\n")
+            summary.writelines(f'- {note}\n' for note in notes)
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
             for k,v in data.items(): print(f'{k}={v}', file=out)

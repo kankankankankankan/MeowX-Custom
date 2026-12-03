@@ -30,7 +30,9 @@ Beta 构建可以在缺少 Android 签名密钥时生成明确标记的测试 AP
 
 `displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。替换 `logo` 指向的原图后，构建会重新生成 Android 自适应图、启动图、程序内头像、托盘、Linux 图标及 Windows 安装图标；主分支仅保存原始头像。`colors.primary` 设置默认主题色，`panel.defaultUrl` 预填新用户的主控地址。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
 
-`channel` 默认 `beta`。客户端通过 `updateUrl` 读取 COS CDN 对应渠道的 `latest.json`，并从同源的 `releases/` 下载版本化安装包。`updateUrl` 支持 HTTPS 地址和 `{channel}` 占位符。GitHub 保留原格式清单和各版本完整源码。现有 GitHub 渠道安装可先升级一次，再由新版通过 CDN 检查更新。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，发布详情的 `build.json` 记录对应上游版本、提交和核心提交。
+`channel` 默认 `beta`。客户端通过 `updateUrl` 读取 COS CDN 的 `tools/meowx-custom/{channel}/latest.json`，并从同一前缀的 `releases/` 下载版本化安装包。`updateUrl` 支持 HTTPS 地址和 `{channel}` 占位符。旧版客户端从原路径安装过渡版本，之后从 `tools/` 检查更新。GitHub 保留各版本完整源码。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，发布详情的 `build.json` 记录对应上游版本、提交和核心提交。
+
+编译前比较同渠道上次发布记录中的上游和定制提交，将更新说明写入 Actions 摘要。发布时将本次说明写入 GitHub Release，将版本历史写入 `latest.json` 的 `changes`。客户端在「发现新版本」弹窗中按版本显示高于当前版本的条目。接入功能之前的历史清单允许缺少 `changes`。
 
 ## 构建和恢复
 

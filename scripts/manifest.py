@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""[INPUT]: depends on release assets in DIST and config/branding.json.
-[OUTPUT]: writes a MeowX updater-compatible DIST/latest.json with SHA-256 hashes.
+"""[INPUT]: Release assets, build plan notes and config/branding.json.
+[OUTPUT]: DIST/latest.json with package hashes, release notes and the compiled update URL.
 [POS]: release manifest generator for stable and beta GitHub channels.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
-from updates import AdaptationError, Branding, CHANNELS, load_branding
+from updates import AdaptationError, Branding, CHANNELS, load_branding, manifest_url
 
 
 ASSET_PATTERNS = {
@@ -127,6 +127,8 @@ def build_manifest(
     tag: str,
     channel: str,
     branding: Branding,
+    notes: list[str],
+    history: list[dict[str, object]],
 ) -> dict[str, object]:
     if not dist.is_dir():
         raise AdaptationError(f"DIST is not a directory: {dist}")
@@ -151,6 +153,8 @@ def build_manifest(
         "channel": channel,
         "platforms": platforms,
         "updatedAt": released_at,
+        "updateUrl": manifest_url(branding, channel),
+        "changes": [{"version": version.strip(), "items": notes}, *history],
     }
 
 
@@ -177,11 +181,18 @@ def main() -> int:
     parser.add_argument("build", metavar="BUILD")
     parser.add_argument("tag", metavar="TAG")
     parser.add_argument("channel", choices=CHANNELS, metavar="CHANNEL")
+    parser.add_argument("--plan", type=Path, required=True)
     args = parser.parse_args()
     try:
         branding = load_branding()
         dist = args.dist.resolve()
-        manifest = build_manifest(dist, args.version, args.build, args.tag, args.channel, branding)
+        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+        if (plan["version"], plan["tag"], plan["channel"]) != (args.version, args.tag, args.channel):
+            raise AdaptationError("build plan does not match the release")
+        notes = plan["notes"]
+        if not isinstance(notes, list) or not notes or any(not isinstance(note, str) or not note.strip() for note in notes):
+            raise AdaptationError("build plan must include non-empty release notes")
+        manifest = build_manifest(dist, args.version, args.build, args.tag, args.channel, branding, notes, plan["history"])
         output = dist / "latest.json"
         write_manifest(output, manifest)
     except (AdaptationError, OSError) as exc:

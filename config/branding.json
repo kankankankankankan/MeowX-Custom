@@ -7,7 +7,7 @@
   "logo": "branding/original/avatar.jpg",
   "repository": "https://github.com/kankankankankankan/MeowX-Custom",
   "channel": "beta",
-  "updateUrl": "https://client.yesageek.com/meowx-custom/{channel}/latest.json",
+  "updateUrl": "https://client.yesageek.com/tools/meowx-custom/{channel}/latest.json",
   "colors": {
     "primary": "#B02E63",
     "iconBackground": "#C4C4C4"

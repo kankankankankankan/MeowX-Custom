@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT]: depends on an untouched MeowX v0.6.4 source tree and config/branding.json.
-[OUTPUT]: adapts the upstream updater to the configured CDN, repository and release channel.
+[OUTPUT]: binds the updater to the configured CDN and displays versioned release notes.
 [POS]: build-time source adapter for the MeowX-Custom release pipeline.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -312,6 +312,57 @@ def _adapt_strict_client(source: Path) -> bool:
     return _write_if_changed(path, text)
 
 
+def _adapt_release_notes(source: Path) -> list[str]:
+    request = "lib/common/request.dart"
+    controller = "lib/controller.dart"
+    changed = []
+    request_path = source / request
+    text = _read(request_path)
+    if "      final releaseNotes = <String, List<String>>{};" not in text:
+        text = _replace_once(text, r"^        'body': '',$", "        'changes': releaseNotes,", "update notes field")
+        anchor = "      const builtSuffix = String.fromEnvironment('APP_ASSET_SUFFIX');"
+        notes = r"""      final releaseNotes = <String, List<String>>{};
+      final changes = data['changes'];
+      if (changes is List) {
+        final versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
+        for (final change in changes.whereType<Map>()) {
+          final version = change['version'];
+          final items = change['items'];
+          if (version is! String || !versionPattern.hasMatch(version) ||
+              items is! List ||
+              utils.compareVersions(version, globalState.packageInfo.version) <= 0 ||
+              utils.compareVersions(version, remoteVersion) > 0) {
+            continue;
+          }
+          final notes = items.whereType<String>().where((item) => item.trim().isNotEmpty).toList();
+          if (notes.isNotEmpty) releaseNotes[version] = notes;
+        }
+      }
+"""
+        text = _replace_once(text, rf"^{re.escape(anchor)}$", notes + anchor, "update notes parser")
+        if _write_if_changed(request_path, text):
+            changed.append(request)
+
+    controller_path = source / controller
+    text = _read(controller_path)
+    if "      final releaseNotes = data['changes']" not in text:
+        text = _replace_once(
+            text, r"^      final body = data\['body'\];\n      final submits = utils\.parseReleaseBody\(body\);$",
+            "      final releaseNotes = data['changes'] as Map<String, List<String>>;", "update notes in the controller",
+        )
+        text = _replace_once(
+            text, r"^            for \(final submit in submits\)\n[^\n]+$",
+            """            for (final release in releaseNotes.entries) ...[
+              TextSpan(text: '\\nv${release.key}\\n', style: textTheme.titleSmall),
+              for (final note in release.value)
+                TextSpan(text: '• $note\\n', style: textTheme.bodyMedium),
+            ],""", "update notes in the dialog",
+        )
+        if _write_if_changed(controller_path, text):
+            changed.append(controller)
+    return changed
+
+
 def _adapt_update_tests(source: Path, branding: Branding, channel: str) -> int:
     test_dir = source / "test" / "meowx" / "update"
     if not test_dir.is_dir():
@@ -372,6 +423,7 @@ def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
         changed.append("lib/meowx/update/update_manifest.dart")
     if _adapt_strict_client(source):
         changed.append("lib/meowx/update/update_http.dart")
+    changed.extend(_adapt_release_notes(source))
     test_count = _adapt_update_tests(source, branding, channel)
     if test_count:
         changed.append(f"test/meowx/update ({test_count} files)")

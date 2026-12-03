@@ -1,3 +1,7 @@
+# [INPUT]: Upstream releases and the tracked customization recipe.
+# [OUTPUT]: Build plan with release notes and verified MeowX releases.
+# [POS]: Resolves changes before preparing and compiling the application.
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
 name: Track, build and publish MeowX
 on:
   schedule:
@@ -42,14 +46,14 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with: {persist-credentials: false}
+        with: {fetch-depth: 0, persist-credentials: false}
       - id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_REF: ${{ inputs.ref }}
           CHANNEL: ${{ inputs.channel }}
           FORCE: ${{ inputs.force }}
-        run: python3 scripts/plan.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/plan.py
         shell: bash
       - if: steps.resolve.outputs.required == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
