@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""[INPUT]: depends on an untouched MeowX v0.6.4 source tree and config/branding.json.
-[OUTPUT]: binds the updater to the configured CDN and displays versioned release notes.
+"""[INPUT]: depends on an untouched MeowX source tree and config/branding.json.
+[OUTPUT]: binds the updater to the configured CDN, decodes its manifest and displays versioned release notes.
 [POS]: build-time source adapter for the MeowX-Custom release pipeline.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -318,6 +318,29 @@ def _adapt_release_notes(source: Path) -> list[str]:
     changed = []
     request_path = source / request
     text = _read(request_path)
+    if "final data = jsonDecode(response.data ?? '');" not in text:
+        text = _replace_region(
+            text,
+            "      final response = await _updateDio.get(\n",
+            "      final platform = system.isAndroid",
+            """      // Some CDN responses serve the JSON manifest as text/plain.
+      final response = await _updateDio.get<String>(
+        '$updateManifestUrl?t=$t',
+        options: Options(responseType: ResponseType.plain),
+      );
+      final data = jsonDecode(response.data ?? '');
+      if (data is! Map || data['platforms'] is! Map) {
+        throw const FormatException('Invalid update manifest');
+      }
+""",
+            "update manifest response",
+        )
+        text = _replace_once(
+            text,
+            r"^      if \(data is! Map \|\| platform == null\) return null;$",
+            "      if (platform == null) return null;",
+            "update platform guard",
+        )
     if "      final releaseNotes = <String, List<String>>{};" not in text:
         text = _replace_once(text, r"^        'body': '',$", "        'changes': releaseNotes,", "update notes field")
         anchor = "      const builtSuffix = String.fromEnvironment('APP_ASSET_SUFFIX');"
@@ -340,8 +363,8 @@ def _adapt_release_notes(source: Path) -> list[str]:
       }
 """
         text = _replace_once(text, rf"^{re.escape(anchor)}$", notes + anchor, "update notes parser")
-        if _write_if_changed(request_path, text):
-            changed.append(request)
+    if _write_if_changed(request_path, text):
+        changed.append(request)
 
     controller_path = source / controller
     text = _read(controller_path)

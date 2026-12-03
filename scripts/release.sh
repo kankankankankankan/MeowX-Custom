@@ -24,7 +24,7 @@ fingerprint=$(jq -er .fingerprint "$plan")
 cat > release-notes.md <<EOF
 MeowX-Custom $version ($channel), built from [mmwx-group/meowC $upref](https://github.com/mmwx-group/meowC/commit/$sha).
 
-Windows AMD64 installer, Android ARM64 and universal APKs, and Linux AMD64/ARM64 DEB and AppImage. A testkey APK uses this runner's test certificate. Future APKs can upgrade in place only with the same certificate. Windows binaries have no commercial Authenticode signature. The source archive includes the customized source tree, pinned proxy core, notices and build recipe.
+Windows AMD64 installer, Android ARM64 and universal APKs, and Linux AMD64/ARM64 DEB and AppImage. Android APKs use the pinned release certificate. If upgrading from an APK marked testkey, back up your settings, uninstall the old APK and install this release once. Windows binaries have no commercial Authenticode signature. The source archive includes the customized source tree, pinned proxy core, notices and build recipe.
 
 [Upstream changes](https://github.com/mmwx-group/meowC/releases/tag/$upref) · [Build log](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 

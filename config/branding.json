@@ -31,6 +31,7 @@
     "showCoreVersion": true
   },
   "android": {
+    "signingCertificateSha256": "556a32470877d79805030812183cf47ec9cbcf9871c9da1db68b943de0dc1726",
     "applicationId": "com.kankankankankankan.meowxcustom",
     "widgetActionPrefix": "com.kankankankankankan.meowxcustom.widget"
   },

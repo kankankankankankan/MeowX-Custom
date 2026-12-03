@@ -6,11 +6,11 @@ Parent: ../AGENTS.md
 - prepare.py verifies the source contracts, applies patches, invokes the adapters and assembles corresponding source.
 - identity.py applies platform identities, display settings and configured links.
 - assets.py prepares the logo and generates platform icons, monochrome glyphs and the default account avatar.
-- updates.py binds the updater to the CDN and displays release notes for versions newer than the installed version.
+- updates.py binds the updater to the CDN, decodes the JSON manifest independently of its media type, and displays release notes for versions newer than the installed version.
 - validate.py checks the local overlay.
 - linux.py adapts the DEB TUN permissions and checks the packaged core.
-- signing.py configures Android signing inside the runner.
-- check-apk.sh checks the packaged APK identity, architecture and signature.
+- signing.py requires the fixed Android release signing credentials and writes them inside the runner.
+- check-apk.sh validates the packaged APK identity and architecture and rejects certificates that differ from the pinned Android release certificate.
 - check-installer.ps1 installs, launches and uninstalls the Windows package on the runner.
 - stage.py names each verified installer.
 - manifest.py indexes packages, hashes and release history in the update manifest.

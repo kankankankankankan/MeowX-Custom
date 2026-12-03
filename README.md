@@ -18,7 +18,7 @@ python3 scripts/validate.py
 
 ## Secrets
 
-Beta 构建可以在缺少 Android 签名密钥时生成明确标记的测试 APK。稳定渠道要求配置 `KEYSTORE`、`KEY_ALIAS`、`STORE_PASSWORD`、`KEY_PASSWORD`。`KEYSTORE` 使用 Base64 编码的 JKS 内容。
+Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTORE`、`KEY_ALIAS`、`STORE_PASSWORD`、`KEY_PASSWORD`，其中 `KEYSTORE` 使用 Base64 编码的 JKS 内容。构建核验 APK 签名证书是否符合 `android.signingCertificateSha256`。
 
 ## 发布
 
@@ -34,11 +34,13 @@ Beta 构建可以在缺少 Android 签名密钥时生成明确标记的测试 AP
 
 编译前比较同渠道上次发布记录中的上游和定制提交，将更新说明写入 Actions 摘要。发布时将本次说明写入 GitHub Release，将版本历史写入 `latest.json` 的 `changes`。客户端在「发现新版本」弹窗中按版本显示高于当前版本的条目。接入功能之前的历史清单允许缺少 `changes`。
 
+发布后检查 CDN 清单的 `Content-Type` 为 `application/json`。`1.0.13` 至 `1.0.15` 收到 `text/plain` 时会把清单当成字符串，误报已是最新版。客户端现在直接解析响应正文中的 JSON，格式错误时显示检查失败。
+
 ## 构建和恢复
 
 Actions 每日 UTC 19:23 检查稳定 tag，并响应构建输入的变更。也可在 **Actions → Track, build and publish MeowX → Run workflow** 指定 tag 或完整 SHA。更换签名或调试已有成功构建时可以选择 `force`。GitHub 默认令牌负责发布。独立的 COS 镜像任务复用 `cloud-rules-sync` 中的上传配置。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
 
-请在需要覆盖安装前配置固定 Android 签名，备份同一把 JKS。每个全新 runner 使用的临时测试密钥可能不同，Android 会拒绝不同证书的覆盖安装。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
+请备份 Android 发布 JKS 和对应密码。已安装 `testkey` 旧版的用户需先备份配置、卸载旧版并安装固定签名版。从固定签名版起可覆盖升级。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
 
 编译或补丁失败时查看失败步骤与 `upstream.lock` 中对应契约，修正后重新运行。客户端可继续使用已有安装。需要撤回一条测试更新时，将 `channels` 分支的 `beta/latest.json` 恢复至上一条已验证清单。更新器只安装更高版本，恢复已安装版本须使用备份与已验证的旧安装包。COS 镜像从已公开的 Release 读取清单，上传并重新校验安装包后更新对应渠道。CDN 清单要求实时校验，安装包按版本缓存。
 
