@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-[INPUT]: reads config/branding.json and its logo image; writes into a MeowX v0.6.4 source tree.
-[OUTPUT]: generates desktop, tray, internal, macOS, Android, Linux, and Windows brand assets.
+[INPUT]: Logo artwork and icon background from config/branding.json.
+[OUTPUT]: Application icons, monochrome glyphs and default account avatars.
 [POS]: the single brand-asset generator for MeowX-Custom; SOURCE is the upstream checkout to update.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -78,8 +78,15 @@ def edge_color(image: Image.Image) -> tuple[int, int, int]:
     return tuple(sorted(pixel[channel] for pixel in edge)[len(edge) // 2] for channel in range(3))
 
 
-def square_art(image: Image.Image, side: int = 1024) -> Image.Image:
-    image = ImageOps.exif_transpose(image).convert("RGB")
+def square_art(image: Image.Image, icon_background: tuple[int, int, int], side: int = 1024) -> Image.Image:
+    if image.getchannel("A").getextrema()[0] < 255:
+        bounds = image.getchannel("A").point(lambda value: 255 if value >= 240 else 0).getbbox()
+        if bounds is None:
+            raise SystemExit("The configured logo has no opaque artwork")
+        art = Image.new("RGBA", image.size, icon_background + (255,))
+        art.alpha_composite(image)
+        return ImageOps.pad(art.crop(bounds), (side, side), RESAMPLING, color=icon_background + (255,))
+    image = image.convert("RGB")
     background = edge_color(image)
     contained = ImageOps.contain(image, (side, side), RESAMPLING)
     canvas = Image.new("RGB", (side, side), background)
@@ -135,17 +142,21 @@ def largest_component(mask: Image.Image) -> Image.Image:
     return result
 
 
-def extract_glyph(image: Image.Image) -> Image.Image:
-    work = ImageOps.exif_transpose(image).convert("RGB")
+def extract_glyph(image: Image.Image, *, flat_logo: bool = False) -> Image.Image:
+    work = image.convert("RGB")
     work.thumbnail((1024, 1024), RESAMPLING)
     gray = ImageOps.grayscale(work)
-    radius = max(6, round(min(gray.size) / 32))
-    local_background = gray.filter(ImageFilter.GaussianBlur(radius))
-    dark_detail = ImageChops.subtract(local_background, gray).filter(ImageFilter.GaussianBlur(0.8))
-    threshold = min(32, max(18, percentile(dark_detail.histogram(), 0.92)))
-    mask = dark_detail.point(lambda value: 255 if value >= threshold else 0)
-    mask = largest_component(mask)
-    mask = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    if flat_logo:
+        # Compositing the light tile keeps its dark glyph distinct from the transparent margin.
+        mask = gray.point(lambda value: max(0, min(255, (150 - value) * 255 // 80)))
+    else:
+        radius = max(6, round(min(gray.size) / 32))
+        local_background = gray.filter(ImageFilter.GaussianBlur(radius))
+        dark_detail = ImageChops.subtract(local_background, gray).filter(ImageFilter.GaussianBlur(0.8))
+        threshold = min(32, max(18, percentile(dark_detail.histogram(), 0.92)))
+        mask = dark_detail.point(lambda value: 255 if value >= threshold else 0)
+        mask = largest_component(mask)
+        mask = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
     box = mask.point(lambda value: 255 if value >= 80 else 0).getbbox()
     if box is None:
         raise SystemExit("The extracted monochrome logo is empty")
@@ -160,9 +171,12 @@ def main() -> None:
     import sys
 
     source = validate_source(parse_args().source)
+    bg = tuple(bytes.fromhex(json.loads(CONFIG_PATH.read_text())["colors"]["iconBackground"].lstrip("#")))
     with Image.open(load_logo_path()) as original:
-        art = square_art(original)
-        glyph = extract_glyph(original)
+        image = ImageOps.exif_transpose(original).convert("RGBA")
+        flat_logo = image.getchannel("A").getextrema()[0] < 255
+        art = square_art(image, bg)
+        glyph = extract_glyph(art if flat_logo else image, flat_logo=flat_logo)
     brand = source / "design/brand"
     for name in ("icon-art-light", "icon-art-dark", "icon-m-light", "icon-m-dark"):
         art.convert("RGB").save(brand / f"{name}.png")
@@ -174,7 +188,6 @@ def main() -> None:
     generator = source / "scripts/make-brand-assets.py"
     code = generator.read_text()
     start, end = code.index("def full_art("), code.index("def glyph_alpha()")
-    bg = tuple(bytes.fromhex(json.loads(CONFIG_PATH.read_text())["colors"]["iconBackground"].lstrip("#")))
     code = code[:start] + f"LIGHT_BG = DARK_BG = {bg!r}\n\ndef full_art(path, bg, side=1024):\n    return Image.open(path).convert('RGBA').resize((side, side), Image.LANCZOS)\n\n" + code[end:]
     # The generator locates its resource tree relative to its own file.
     adapted = generator.with_name("make-custom-assets.py")
@@ -182,6 +195,8 @@ def main() -> None:
     subprocess.run([sys.executable, adapted], check=True)
     res = source / "android/app/src/main/res"
     images = source / "assets/images"
+    for theme, icon in (("light", "icon_light_256.png"), ("dark", "icon_256.png")):
+        (images / f"brand_head_{theme}_256.png").write_bytes((images / icon).read_bytes())
     for variant in ("x_ink", "x_duo", "x_gradient"):
         for folder in res.glob("mipmap-*"):
             if folder.name == "mipmap-anydpi-v26":

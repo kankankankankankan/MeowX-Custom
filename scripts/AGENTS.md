@@ -5,7 +5,7 @@ Parent: ../AGENTS.md
 - plan.py resolves build identity and records changes since the previous release in the same channel.
 - prepare.py verifies the source contracts, applies patches, invokes the adapters and assembles corresponding source.
 - identity.py applies platform identities, display settings and configured links.
-- assets.py prepares the original avatar for the upstream resource generator.
+- assets.py prepares the logo and generates platform icons, monochrome glyphs and the default account avatar.
 - updates.py binds the updater to the CDN and displays release notes for versions newer than the installed version.
 - validate.py checks the local overlay.
 - linux.py adapts the DEB TUN permissions and checks the packaged core.

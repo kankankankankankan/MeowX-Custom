@@ -4,13 +4,13 @@
   "internalName": "MeowXCustom",
   "brandName": "MeowX-Custom",
   "packageName": "MeowX-Custom",
-  "logo": "branding/original/avatar.jpg",
+  "logo": "branding/original/meowx-yellow.png",
   "repository": "https://github.com/kankankankankankan/MeowX-Custom",
   "channel": "beta",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/{channel}/latest.json",
   "colors": {
     "primary": "#B02E63",
-    "iconBackground": "#C4C4C4"
+    "iconBackground": "#FCC824"
   },
   "links": {
     "loginScheme": "miaomiaowu",

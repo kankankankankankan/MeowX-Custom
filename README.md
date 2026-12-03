@@ -14,7 +14,7 @@ python3 scripts/validate.py
 
 ## 品牌配置
 
-修改 `config/branding.json` 与 `branding/original/avatar.jpg`。软件名称、Android 包名和 Windows 应用标识中，应用标识首次发布后应保持稳定。Windows 与 Android 使用独立标识，因此可以与官方客户端并存。
+通过 `config/branding.json` 的 `logo` 指定原图，当前使用 `branding/original/meowx-yellow.png`。软件名称、Android 包名和 Windows 应用标识中，应用标识首次发布后应保持稳定。Windows 与 Android 使用独立标识，因此可以与官方客户端并存。
 
 ## Secrets
 
@@ -28,7 +28,7 @@ Beta 构建可以在缺少 Android 签名密钥时生成明确标记的测试 AP
 
 ## 配置与更新
 
-`displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。替换 `logo` 指向的原图后，构建会重新生成 Android 自适应图、启动图、程序内头像、托盘、Linux 图标及 Windows 安装图标；主分支仅保存原始头像。`colors.primary` 设置默认主题色，`panel.defaultUrl` 预填新用户的主控地址。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+`displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色，`panel.defaultUrl` 预填新用户的主控地址。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
 
 `channel` 默认 `beta`。客户端通过 `updateUrl` 读取 COS CDN 的 `tools/meowx-custom/{channel}/latest.json`，并从同一前缀的 `releases/` 下载版本化安装包。`updateUrl` 支持 HTTPS 地址和 `{channel}` 占位符。原更新地址已撤下时，旧版客户端需手动安装新版一次，之后从 `tools/` 检查更新。GitHub 保留各版本完整源码。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，发布详情的 `build.json` 记录对应上游版本、提交和核心提交。
 

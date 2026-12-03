@@ -2,6 +2,6 @@
 
 Parent: ../AGENTS.md
 
-original/avatar.jpg holds the unmodified GitHub image.
+`original/` holds the approved logo and the previous source artwork.
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
