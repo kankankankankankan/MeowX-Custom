@@ -6,7 +6,7 @@ Parent: ../AGENTS.md
 - prepare.py verifies the source contracts, applies patches, invokes the adapters and assembles corresponding source.
 - identity.py applies platform identities, display settings and configured links.
 - assets.py prepares the original avatar for the upstream resource generator.
-- updates.py binds the existing updater to the release channel and trusted package paths.
+- updates.py binds the existing updater to the release channel, CDN origin and trusted package paths.
 - validate.py checks the local overlay.
 - linux.py adapts the DEB TUN permissions and checks the packaged core.
 - signing.py configures Android signing inside the runner.

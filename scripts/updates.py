@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT]: depends on an untouched MeowX v0.6.4 source tree and config/branding.json.
-[OUTPUT]: adapts the upstream updater to the custom repository and selected release channel.
+[OUTPUT]: adapts the upstream updater to the configured CDN, repository and release channel.
 [POS]: build-time source adapter for the MeowX-Custom release pipeline.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -12,7 +12,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -197,8 +197,12 @@ def _adapt_constants(source: Path, branding: Branding, channel: str) -> bool:
 def _adapt_manifest_trust(source: Path) -> bool:
     path = source / "lib" / "meowx" / "update" / "update_manifest.dart"
     text = _read(path).replace("show updateManifestUrl;", "show repository, updateManifestUrl;")
-    block = """// MeowX-Custom updater trust policy.
-final _updateHost = Uri.parse(updateManifestUrl).host.toLowerCase();
+    block = r"""// MeowX-Custom updater trust policy.
+final _updateManifest = Uri.parse(updateManifestUrl);
+final _updateHost = _updateManifest.host.toLowerCase();
+final _cdnPackagePath = RegExp(r'/(beta|stable)/latest\.json$').hasMatch(_updateManifest.path)
+    ? _updateManifest.resolve('../releases/').path
+    : null;
 const _repositoryDownloadPath = '/$repository/releases/download/';
 const _githubRedirectHosts = {
   'objects.githubusercontent.com',
@@ -212,12 +216,26 @@ bool _isSecureUpdateUri(Uri? uri) {
   return true;
 }
 
-/// Manifest asset URLs are pinned to this repository's GitHub release path.
+bool _isCdnPackage(Uri uri) {
+  final prefix = _cdnPackagePath;
+  if (prefix == null || uri.host.toLowerCase() != _updateHost ||
+      _updateHost == 'raw.githubusercontent.com' || _updateHost == 'github.com') {
+    return false;
+  }
+  return uri.path.startsWith(prefix) &&
+      RegExp(r'^v[0-9]+\.[0-9]+\.[0-9]+(-beta)?/[A-Za-z0-9][A-Za-z0-9._-]*\.(exe|apk|deb|AppImage|zip)$')
+          .hasMatch(uri.path.substring(prefix.length)) &&
+      !uri.hasQuery && !uri.hasFragment;
+}
+
+/// Accept only package URLs from the configured CDN or this repository's releases.
 bool isTrustedUpdateUrl(String url) {
   final uri = Uri.tryParse(url);
   if (!_isSecureUpdateUri(uri)) return false;
-  return uri!.host.toLowerCase() == 'github.com' &&
-      uri.path.startsWith(_repositoryDownloadPath);
+  final trustedUri = uri!;
+  return _isCdnPackage(trustedUri) ||
+      (trustedUri.host.toLowerCase() == 'github.com' &&
+          trustedUri.path.startsWith(_repositoryDownloadPath));
 }
 
 /// Network responses may end at the manifest host or a documented GitHub release host.
@@ -226,7 +244,10 @@ bool isTrustedUpdateResponseUri(Uri? uri) {
   final trustedUri = uri!;
   final host = trustedUri.host.toLowerCase();
   if (host == 'github.com') return trustedUri.path.startsWith(_repositoryDownloadPath);
-  return host == _updateHost || _githubRedirectHosts.contains(host);
+  return (host == _updateHost &&
+          (_cdnPackagePath == null || host == 'raw.githubusercontent.com' ||
+              trustedUri.path == _updateManifest.path || _isCdnPackage(trustedUri))) ||
+      _githubRedirectHosts.contains(host);
 }
 """
     start = (
@@ -291,12 +312,23 @@ def _adapt_strict_client(source: Path) -> bool:
     return _write_if_changed(path, text)
 
 
-def _adapt_update_tests(source: Path, branding: Branding) -> int:
+def _adapt_update_tests(source: Path, branding: Branding, channel: str) -> int:
     test_dir = source / "test" / "meowx" / "update"
     if not test_dir.is_dir():
         raise AdaptationError(f"missing upstream updater tests: {test_dir}")
     release_base = f"{branding.repository_url}/releases/download/v0.1.3/"
     release_base_443 = f"https://github.com:443/{branding.slug}/releases/download/v0.1.3/"
+    cdn_tests = ""
+    if branding.update_url:
+        manifest = _validate_manifest_url(branding.update_url, channel)
+        if re.search(r"/(beta|stable)/latest\.json$", urlsplit(manifest).path):
+            cdn_package = urljoin(manifest, "../releases/v1.0.11-beta/MeowX-Custom-1.0.11-windows-amd64-setup.exe")
+            cdn_outside = urljoin(manifest, "../rules_list/MeowX-Custom-1.0.11-windows-amd64-setup.exe")
+            cdn_tests = (
+                f"      expect(isTrustedUpdateUrl('{_dart_string(cdn_package)}'), isTrue);\n"
+                f"      expect(isTrustedUpdateUrl('{_dart_string(cdn_outside)}'), isFalse);\n"
+                f"      expect(isTrustedUpdateResponseUri(Uri.parse('{_dart_string(cdn_outside)}')), isFalse);\n"
+            )
     changed = 0
     for path in sorted(test_dir.glob("*_test.dart")):
         text = _read(path)
@@ -324,7 +356,7 @@ def _adapt_update_tests(source: Path, branding: Branding) -> int:
                 "      expect(isTrustedUpdateResponseUri(Uri.parse("
                 "'https://evil.example/a.exe')), isFalse);\n"
             )
-            updated = updated.replace(anchor, anchor + assertions, 1)
+            updated = updated.replace(anchor, anchor + assertions + cdn_tests, 1)
         if updated != text:
             path.write_text(updated, encoding="utf-8")
             changed += 1
@@ -340,7 +372,7 @@ def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
         changed.append("lib/meowx/update/update_manifest.dart")
     if _adapt_strict_client(source):
         changed.append("lib/meowx/update/update_http.dart")
-    test_count = _adapt_update_tests(source, branding)
+    test_count = _adapt_update_tests(source, branding, channel)
     if test_count:
         changed.append(f"test/meowx/update ({test_count} files)")
     return changed
