@@ -9,7 +9,7 @@ tools=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | s
 certificate=$(jq -er '.android.signingCertificateSha256 | select(test("^[0-9a-f]{64}$"))' customization/config/branding.json)
 signatures=$("$tools/apksigner" verify --verbose --print-certs "${apk[0]}")
 printf '%s\n' "$signatures"
-actual=$(sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' <<<"$signatures")
+actual=$(sed -nE 's/^(Signer #[0-9]+ |V[0-9.]+ Signer: )certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' <<<"$signatures" | sort -u)
 if [[ "$actual" != "$certificate" ]]; then
   echo 'APK certificate differs from the pinned Android release certificate' >&2
   exit 1
