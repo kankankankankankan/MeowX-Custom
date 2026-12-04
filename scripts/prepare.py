@@ -1,7 +1,6 @@
 """Prepare the source shared by the compiler and the release archive.
 [INPUT] Resolved build.json, pinned upstream Git checkout and branding recipe.
 [OUTPUT] An auditable source tree. [POS] Runs before any compiler or signing step.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import hashlib
 import json
@@ -67,9 +66,9 @@ def main():
     about.write_text(text.replace(caption, caption + ' · 字体 HarmonyOS Sans'))
     recipe = src/'customization'
     recipe.mkdir()
-    for n in ['.github','branding','config','licenses','scripts','patches','LICENSE','upstream.lock','README.md','AGENTS.md']:
+    for n in ['.github','branding','config','licenses','scripts','patches','LICENSE','upstream.lock','README.md']:
         p=Path(n)
-        if p.is_dir(): shutil.copytree(p,recipe/n,ignore=shutil.ignore_patterns('__pycache__'))
+        if p.is_dir(): shutil.copytree(p,recipe/n,ignore=shutil.ignore_patterns('AGENTS.md', '__pycache__'))
         elif p.is_file(): shutil.copyfile(p,recipe/n)
     (recipe/'build.json').write_text(json.dumps(build,indent=2)+'\n')
     shutil.copyfile('licenses/Wintun.txt',src/'windows/packaging/exe/Wintun-LICENSE.txt')

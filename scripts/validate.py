@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT] Repository configuration and scripts. [OUTPUT] Static validation report.
-[POS] Local preflight before GitHub Actions. [PROTOCOL]: Update this header on change, then check AGENTS.md
+[POS] Local preflight before GitHub Actions.
 """
 from __future__ import annotations
 import json

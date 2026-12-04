@@ -2,7 +2,6 @@
 """[INPUT]: depends on an untouched MeowX source tree and config/branding.json.
 [OUTPUT]: binds the updater to the configured CDN, decodes its manifest and displays versioned release notes.
 [POS]: build-time source adapter for the MeowX-Custom release pipeline.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 
 from __future__ import annotations

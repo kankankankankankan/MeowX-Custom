@@ -1,5 +1,5 @@
 # [INPUT] Inno installer. [OUTPUT] Verified installation, startup and uninstall.
-# [POS] Windows runner. [PROTOCOL]: Update this header on change, then check AGENTS.md
+# [POS] Windows runner.
 $ErrorActionPreference = 'Stop'
 $installer = @(Get-ChildItem dist/*-setup.exe)
 if ($installer.Count -ne 1) { throw 'Expected one installer' }

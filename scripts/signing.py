@@ -1,5 +1,5 @@
 """[INPUT] Fixed release signing secrets. [OUTPUT] Runner-local Gradle credentials.
-[POS] Android runner only. [PROTOCOL]: Update this header on change, then check AGENTS.md
+[POS] Android runner only.
 """
 import base64
 import os

@@ -2,7 +2,6 @@
 """[INPUT]: reads config/branding.json and an untouched MeowX v0.6.4 source tree.
 [OUTPUT]: applies independent Android, Windows, and future Linux identities plus shared names, colors, and links.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 
 from __future__ import annotations

@@ -3,7 +3,6 @@
 [INPUT]: Logo artwork and icon background from config/branding.json.
 [OUTPUT]: Application icons, monochrome glyphs and default account avatars.
 [POS]: the single brand-asset generator for MeowX-Custom; SOURCE is the upstream checkout to update.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 
 Usage: python3 scripts/assets.py SOURCE
 Requires Pillow.

@@ -2,7 +2,6 @@
 # [INPUT] Verified artifacts and the build plan with release notes.
 # [OUTPUT] GitHub Release, update manifest and beta channel pointer.
 # [POS] Runs after every required job succeeds.
-# [PROTOCOL]: Update this header on change, then check AGENTS.md
 set -euo pipefail
 plan=bundles/plan/build.json
 version=$(jq -er .version "$plan")

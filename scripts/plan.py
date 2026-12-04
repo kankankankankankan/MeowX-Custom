@@ -2,7 +2,6 @@
 [INPUT] Upstream releases, tracked customization tree and published channel state.
 [OUTPUT] Build identity and release notes in build.json, plus Actions outputs and summary.
 [POS] First stage of the build workflow.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import hashlib
 import json

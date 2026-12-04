@@ -24,8 +24,6 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 推送品牌、脚本或锁定文件会触发检查。每日定时任务只在上游版本或构建指纹变化时编译。手动运行支持指定上游 tag 或完整 commit SHA。发布阶段会生成安装包、SHA256 文件、更新清单及对应源码包。
 
-[PROTOCOL]: Update this header on change, then check AGENTS.md
-
 ## 配置与更新
 
 `displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色，`panel.defaultUrl` 预填新用户的主控地址。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。

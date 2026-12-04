@@ -2,7 +2,6 @@
 """[INPUT]: Release assets, build plan notes and config/branding.json.
 [OUTPUT]: DIST/latest.json with package hashes, release notes and the compiled update URL.
 [POS]: release manifest generator for stable and beta GitHub channels.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 
 from __future__ import annotations

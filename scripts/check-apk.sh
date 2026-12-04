@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # [INPUT] Compiled APK, SDK tools and pinned release certificate digest. [OUTPUT] Verified certificate, ID, ABI and version.
-# [POS] Android build gate. [PROTOCOL]: Update this header on change, then check AGENTS.md
+# [POS] Android build gate.
 set -euo pipefail
 shopt -s nullglob
 apk=(dist/*.apk)

@@ -1,7 +1,6 @@
 # [INPUT]: Upstream releases and the tracked customization recipe.
 # [OUTPUT]: Build plan with release notes and verified MeowX releases.
 # [POS]: Resolves changes before preparing and compiling the application.
-# [PROTOCOL]: Update this header on change, then check AGENTS.md
 name: Track, build and publish MeowX
 on:
   schedule:

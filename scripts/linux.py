@@ -1,6 +1,5 @@
 """[INPUT] Branded Linux packaging scripts. [OUTPUT] Root-owned core with network capabilities.
 [POS] Reduces the privileges required by the packaged TUN core before archive creation.
-[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import re
 import sys

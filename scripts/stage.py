@@ -1,5 +1,5 @@
 """[INPUT] Validated compiler output. [OUTPUT] Named release asset.
-[POS] Platform staging. [PROTOCOL]: Update this header on change, then check AGENTS.md
+[POS] Platform staging.
 """
 import json
 import os
