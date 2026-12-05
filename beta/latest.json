@@ -1,0 +1,156 @@
+{
+  "channel": "beta",
+  "platforms": {
+    "android": {
+      "version": "1.0.31",
+      "build": "31",
+      "releasedAt": "2026-12-05T14:42:49Z",
+      "files": [
+        {
+          "kind": "apk",
+          "arch": "arm64-v8a",
+          "name": "MeowX-1.0.31-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-android-arm64-v8a.apk",
+          "size": 68754073,
+          "sha256": "51ff854bbc1e655599efbc8ddb8502858c9aee2d2be2ebd356eadde9a5a750cf"
+        },
+        {
+          "kind": "apk",
+          "arch": "universal",
+          "name": "MeowX-1.0.31-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-android-universal.apk",
+          "size": 151389132,
+          "sha256": "16418a59b6bfcba8ff0e0590cdf596928908906342bd515cbfb0a61c44778e5c"
+        }
+      ]
+    },
+    "linux": {
+      "version": "1.0.31",
+      "build": "31",
+      "releasedAt": "2026-12-05T14:42:49Z",
+      "files": [
+        {
+          "kind": "appimage",
+          "arch": "amd64",
+          "name": "MeowX-1.0.31-linux-amd64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-amd64.AppImage",
+          "size": 59165176,
+          "sha256": "50ed8b46357098a74e1508c78b0d2c1accea8e16eac5c4c9d3cacdb86aab18ea"
+        },
+        {
+          "kind": "deb",
+          "arch": "amd64",
+          "name": "MeowX-1.0.31-linux-amd64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-amd64.deb",
+          "size": 48016996,
+          "sha256": "416ef2769969ef4afda74f16f6699cbf54d30747a372181ede7a373f8c48ee57"
+        },
+        {
+          "kind": "appimage",
+          "arch": "arm64",
+          "name": "MeowX-1.0.31-linux-arm64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-arm64.AppImage",
+          "size": 56392200,
+          "sha256": "1a1f11549335fe73ba4b12259cee1a1eb1fcbb2b654768466f3ecdd72e8d705f"
+        },
+        {
+          "kind": "deb",
+          "arch": "arm64",
+          "name": "MeowX-1.0.31-linux-arm64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-arm64.deb",
+          "size": 44564596,
+          "sha256": "33c2d0ed27156ff3e210d38afa790986fec40f787be185b63ecc7290238584d3"
+        }
+      ]
+    },
+    "windows": {
+      "version": "1.0.31",
+      "build": "31",
+      "releasedAt": "2026-12-05T14:42:49Z",
+      "files": [
+        {
+          "kind": "setup",
+          "arch": "amd64",
+          "name": "MeowX-1.0.31-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-windows-amd64-setup.exe",
+          "size": 51297392,
+          "sha256": "08cdfb37436b6dc5098ca1cd8a127dcb555366f2997ac5b69a3a88f4e764f1c5"
+        }
+      ]
+    }
+  },
+  "updatedAt": "2026-12-05T14:42:49Z",
+  "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
+  "changes": [
+    {
+      "version": "1.0.31",
+      "items": [
+        "上游 MeowX 从 v0.6.5 更新到 v0.6.6。",
+        "上游 · 管理员自选转发链入口（规格 MeowX 仓库 Design/entry-pick.md）：入口气泡有候选时变成选择列表",
+        "上游 · 入口气泡：到出口延迟改用内核探测回包里的 exitMs，Dart 不再自己拉 entry-state",
+        "上游 · 内核跟到入口固定回退日志修正（去掉多余空格）",
+        "上游 · 本地规则同步预览：主控说这组规则还挂在别的订阅上（also_affects）时，「写到哪里」多一行「同时影响：A、B」——主控上本地规则按账号存一行，同步会一起改到这些订阅；旧主控不带这个字段时不显示。文案进 arb（简体 / 繁体 / 英文），与 MeowX 同一套",
+        "上游 · 「我的」：同步间隔与主控通知挪进「代理与测速」，与 iOS 一致——那一页三张卡：DNS 模式 / 测速方式 / 测速地址、同步间隔、主控通知；去掉单独的「订阅同步」入口。宽屏三张卡作为一个分组排在「代理与测速」，「本地代理 · 订阅」改回「本地代理」",
+        "上游 · 修复：高级设置里拨「统一延迟」重启后又被改回去——「测速方式」跟着改",
+        "上游 · 解锁计数与颜色同主控：检测失败不计、信息类照常计数；全部解锁 = 金色开锁、部分解锁 = 绿色",
+        "上游 · 桌面界面打磨：侧栏导航与连接卡、窗口按钮、首页活跃连接 / 测速 / 接管方式卡；首页「接管方式」卡改为可选（缺省不显示）",
+        "上游 · Windows / Linux：窗口按钮挪到顶上单独一条 40 高的窗口栏，修窗口缩小再滚动后首页电源键被最小化 / 最大化按钮挡住",
+        "上游 · Android：VPN 被系统收掉后能恢复、起停失败收干净；「休眠时暂停」缺省改关，加了电池优化白名单的不暂停（Bettbox 底层）",
+        "上游 · 0.6.6 (58)：管理员可在转发链入口气泡里自选入口（只改这台设备，入口异常自动回到跟随主控并提醒）；本地规则同步预览显示同时影响的其它订阅；「同步间隔」「主控通知」挪进「代理与测速」；修复「统一延迟」重启后被改回去；解锁计数与颜色同主控；Windows / Linux 窗口按钮挪到顶上单独一条窗口栏；安卓 VPN 被系统收掉后能恢复、「休眠时暂停」缺省改关",
+        "定制 · 修复 Windows 安装测试误报并记录迁移、启动和卸载结果",
+        "定制 · 修复 Windows 静默卸载并保留用户数据，修正 Linux 深链冒烟测试",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 修复 Linux Runner 的 Flutter 配置",
+        "定制 · 拆分 Windows 构建步骤以便定位问题",
+        "定制 · 修复 Linux 软件包路径替换数量",
+        "定制 · 统一 MeowX 标识并增强 Linux 构建",
+        "定制 · 修复 Windows 迁移和 Linux 冒烟测试",
+        "定制 · 修复 Windows 迁移路径分隔符",
+        "定制 · 增加旧版 Windows 安装迁移验证",
+        "定制 · 修复面板地址源码替换",
+        "定制 · 跟踪上游 v0.6.6 并保留 Windows 迁移",
+        "定制 · 保持面板登录地址私有",
+        "定制 · 保留本地开发说明"
+      ]
+    },
+    {
+      "version": "1.0.17",
+      "items": [
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
+    {
+      "version": "1.0.15",
+      "items": [
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
+    {
+      "version": "1.0.14",
+      "items": [
+        "上游 MeowX 从 v0.6.4 更新到 v0.6.5。",
+        "上游 · 订阅更新后节点只是改了名时认回原来选的节点；认不出来也不再把第一个成员写成用户的选择",
+        "上游 · 主控通知：主控切换了节点入口、更新了订阅时发一条系统通知（设置「订阅同步」里的开关，缺省开）",
+        "上游 · 本地规则：连接里给域名选「直连 / 代理 ▾ 代理组 / 拒绝」，规则可以同步到主控（原「自定义规则」改名并扩展）",
+        "上游 · 本地规则：三处页面加英文 / 繁体（arb），编辑框文字统一成 MeowX 并加「删除规则」，修编辑框宽屏下的版面例外",
+        "上游 · 本地规则：「匹配方式」分段的顺序统一成 MeowX 的——「含子域名」在前（缺省选它）、「仅此域名」在后",
+        "上游 · 「覆写 DNS」生成 proxy-server-nameserver-policy 时认逗号并列的域名键——订阅策略里 'www.a.com,+.b.cn' 这种键以前被当成一个模式、永远对不上节点，整条被丢掉（与安卓 Rust 版同一份修改，lib/common/dns_override.dart 两端逐字节相同）",
+        "上游 · 喵窝：Windows / Linux 加开关「允许喵窝里的设备访问这台电脑（远程桌面、SSH、文件共享…）」——开着时喵窝节点带 accept-inbound，内核把别的设备发到本机喵窝地址的连接转到本机对外开放的服务（缺省关，安卓不显示也不生效；要内核认这个键才生效）",
+        "上游 · 内核子模块指向 meowx-core 7a989f7：tailscale 出站认 accept-inbound（喵窝里的设备访问这台电脑；TCP / UDP 转到本机物理网卡地址，不转 127.0.0.1 与内核自己的端口）。这个内核提交还只在本地分支 feat/mesh-accept-inbound 上——内核分支推上去之前别推这个提交",
+        "上游 · Merge branch 'fix/selection-rename' into integration/next",
+        "上游 · Merge branch 'fix/dns-override-comma-keys' into integration/next",
+        "上游 · Merge branch 'feat/mesh-accept-inbound' into integration/next",
+        "上游 · 内核子模块指向 meowx-core 8357705（本地整合分支 integration/next：main + panel local-rules 子命令 + tailscale 出站 accept-inbound）。这个内核提交还只在本地——内核推上去之前别推这个提交",
+        "上游 · 订阅更新后节点改了名（流量 / 到期尾缀变了）时，各组按节点标识认回原来选的节点，与 MeowX 同一套规则",
+        "上游 · 0.6.5 (57)：节点改名后（主控把流量 / 到期写进节点名）各组按节点标识认回原来选的节点，与 iOS 同一套；本地规则（连接里给域名选直连 / 代理组 / 拒绝，可同步到主控）；主控通知（入口切换 / 订阅更新发系统通知）；「覆写 DNS」认逗号并列的域名键；Windows / Linux 喵窝新开关：允许喵窝里的设备访问这台电脑（缺省关）；内核 meowx-core 8357705（panel local-rules 子命令、tailscale 出站 accept-inbound、连主控先试 IPv4）"
+      ]
+    },
+    {
+      "version": "1.0.13",
+      "items": [
+        "定制 · 更新定制配置与构建流程"
+      ]
+    }
+  ]
+}
