@@ -22,11 +22,8 @@ function Wait-ProcessWithTimeout($process, $name) {
 }
 
 function Stop-InstalledProcesses {
-  $services = @('MeowXHelperService', 'MeowXCustomHelperService')
-  for ($index = 0; $index -lt $services.Count; $index++) {
-    $service = $services[$index]
-    & sc.exe stop $service 2>$null | Out-Null
-  }
+  Get-Service -Name 'MeowXHelperService','MeowXCustomHelperService' -ErrorAction SilentlyContinue |
+    Stop-Service -NoWait
   Get-Process -Name 'MeowX','MeowXCore','MeowXHelperService','MeowXDev','MeowXDevCore','MeowXDevHelperService','MeowXCustom','MeowXCustomCore','MeowXCustomHelperService' -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
@@ -42,12 +39,14 @@ if ($install.ExitCode) { throw "Inno install exit $($install.ExitCode)" }
 $marker = Join-Path $dest 'data/upgrade-marker.txt'
 if (!(Test-Path $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne 'legacy-data') { throw 'Legacy data migration failed' }
 if (Test-Path $legacyDir) { throw 'Legacy install directory was not removed' }
+Write-Host 'Windows installation and legacy data migration verified.'
 $app = @(Get-ChildItem "$dest/*.exe" | Where-Object { $_.Name -notmatch 'Core|Helper|unins|crash' })
 if ($app.Count -ne 1) { throw "Unexpected installed application count: $($app.Count)" }
 $running = Get-Process | Where-Object { $_.Path -eq $app[0].FullName } | Select-Object -First 1
 if (!$running) { $running = Start-Process $app[0].FullName -PassThru }
 Start-Sleep -Seconds 10
 if ($running.HasExited) { throw "Application exited early: $($running.ExitCode)" }
+Write-Host 'Windows application startup verified.'
 $running.Kill(); $running.WaitForExit()
 Stop-InstalledProcesses
 $userData = Join-Path $env:APPDATA 'com.miaomiaowux.app'
@@ -57,6 +56,8 @@ Set-Content -LiteralPath $uninstallMarker -Value 'preserve-on-uninstall' -NoNewl
 $remove = Start-Process (Get-ChildItem "$dest/unins*.exe")[0].FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
 Wait-ProcessWithTimeout $remove 'Inno uninstall'
 Remove-Item -LiteralPath $legacyUninstallKey -Recurse -Force -ErrorAction SilentlyContinue
-if ($remove.ExitCode -or (Test-Path $app[0].FullName)) { throw 'Uninstall verification failed' }
+if ($remove.ExitCode) { throw "Inno uninstall exit $($remove.ExitCode)" }
+if (Test-Path $app[0].FullName) { throw "Uninstall left the executable at $($app[0].FullName)" }
 if (!(Test-Path -LiteralPath $uninstallMarker)) { throw 'Silent uninstall removed user data' }
 Remove-Item -LiteralPath $uninstallMarker
+Write-Host 'Windows silent uninstall and user data retention verified.'
