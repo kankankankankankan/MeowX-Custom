@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $installer = @(Get-ChildItem dist/*-setup.exe)
 if ($installer.Count -ne 1) { throw 'Expected one installer' }
 $dest = Join-Path $env:RUNNER_TEMP 'MeowXSmoke'
-$legacyDir = Join-Path $env:RUNNER_TEMP 'MeowXCustom'
+$legacyDir = Join-Path ${env:ProgramFiles} 'MeowXCustom'
 $legacyData = Join-Path $legacyDir 'data'
 $legacyUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CFB85AF5-3B26-57F0-928C-62171DD75D40}_is1'
 New-Item -ItemType Directory -Force $legacyData | Out-Null
