@@ -15,6 +15,7 @@ UPSTREAM = 'mmwx-group/meowC'
 BUILD_PATHS = ('.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE')
 
 CUSTOM_CHANGE_LABELS = {
+    '修复 Windows 静默卸载和 Linux 深链测试': '修复 Windows 静默卸载并保留用户数据，修正 Linux 深链冒烟测试',
     'Configure Flutter Linux directly on runners': '修复 Linux Runner 的 Flutter 配置',
     'Split Windows build steps for diagnostics': '拆分 Windows 构建步骤以便定位问题',
     'Fix Linux package path replacement count': '修复 Linux 软件包路径替换数量',

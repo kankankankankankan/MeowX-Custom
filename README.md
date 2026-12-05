@@ -38,10 +38,12 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 构建和恢复
 
-Actions 每日 UTC 19:23 检查稳定 tag，并响应构建输入的变更。也可在 **Actions → Track, build and publish MeowX → Run workflow** 指定 tag 或完整 SHA。更换签名或调试已有成功构建时可以选择 `force`。GitHub 默认令牌负责发布。独立的 COS 镜像任务复用 `cloud-rules-sync` 中的上传配置。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
+Actions 每日 UTC 19:23 检查稳定 tag，并响应构建输入的变更。需要手动编译时，进入 **Actions → Track, build and publish MeowX → Run workflow**，分支选 `main`。`ref` 填 `upstream.lock` 中已验证的上游 tag，或留空自动选最新上游稳定 tag。`channel` 选 `beta` 发布测试版，留空使用 `config/branding.json` 的默认渠道。`force` 默认不勾选。需要重新编译已发布的相同构建指纹时再勾选。GitHub 默认令牌负责发布。独立的 COS 镜像任务复用 `cloud-rules-sync` 中的上传配置。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
 
 请备份 Android 发布 JKS 和对应密码。已安装 `testkey` 旧版的用户需先备份配置、卸载旧版并安装固定签名版。从固定签名版起可覆盖升级。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
 
 编译或补丁失败时查看失败步骤与 `upstream.lock` 中对应契约，修正后重新运行。客户端可继续使用已有安装。需要撤回一条测试更新时，将 `channels` 分支的 `beta/latest.json` 恢复至上一条已验证清单。更新器只安装更高版本，恢复已安装版本须使用备份与已验证的旧安装包。COS 镜像从已公开的 Release 读取清单，上传并重新校验安装包后更新对应渠道。CDN 清单要求实时校验，安装包按版本缓存。
 
 Linux AMD64、ARM64 使用 DEB 和 AppImage。DEB 安装时给 root 所有的核心授予 `cap_net_admin,cap_net_raw`，供 TUN 使用。AppImage 适合系统代理模式。Android 提供 ARM64 和通用 APK。Windows 上游发布工作流仅验证 AMD64。
+
+Windows 安装器在静默卸载时保留用户数据。交互卸载仍询问是否删除。Linux 冒烟测试在 1440×900 的 Xvfb 屏幕上点击免责声明，随后验证运行中和冷启动的深链。测试的点击位置随对话框布局变更同步调整。

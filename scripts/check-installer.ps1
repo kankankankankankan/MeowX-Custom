@@ -1,4 +1,4 @@
-# [INPUT] Inno installer. [OUTPUT] Verified installation, startup and uninstall.
+# [INPUT] Inno installer. [OUTPUT] Verified installation, startup and silent uninstall with user data retained.
 # [POS] Windows runner.
 # [PROTOCOL] Update this header on change, then check AGENTS.md
 $ErrorActionPreference = 'Stop'
@@ -50,7 +50,13 @@ Start-Sleep -Seconds 10
 if ($running.HasExited) { throw "Application exited early: $($running.ExitCode)" }
 $running.Kill(); $running.WaitForExit()
 Stop-InstalledProcesses
+$userData = Join-Path $env:APPDATA 'com.miaomiaowux.app'
+$uninstallMarker = Join-Path $userData 'uninstall-marker.txt'
+New-Item -ItemType Directory -Force $userData | Out-Null
+Set-Content -LiteralPath $uninstallMarker -Value 'preserve-on-uninstall' -NoNewline
 $remove = Start-Process (Get-ChildItem "$dest/unins*.exe")[0].FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
 Wait-ProcessWithTimeout $remove 'Inno uninstall'
 Remove-Item -LiteralPath $legacyUninstallKey -Recurse -Force -ErrorAction SilentlyContinue
 if ($remove.ExitCode -or (Test-Path $app[0].FullName)) { throw 'Uninstall verification failed' }
+if (!(Test-Path -LiteralPath $uninstallMarker)) { throw 'Silent uninstall removed user data' }
+Remove-Item -LiteralPath $uninstallMarker

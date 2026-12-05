@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT]: reads config/branding.json and an untouched MeowX v0.6.6 source tree.
-[OUTPUT]: applies Android and Linux identities while preserving the upstream Windows identity.
+[OUTPUT]: applies platform identities and adapts Windows and Linux packaging.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -396,6 +396,14 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     )
     p.replace(
         inno,
+        "  Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);",
+        "  if UninstallSilent then\n"
+        "    Response := IDNO\n"
+        "  else\n"
+        "    Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);",
+    )
+    p.replace(
+        inno,
         "CloseApplicationsFilter={{EXECUTABLE_NAME}},{{CORE_EXECUTABLE_NAME}},{{HELPER_EXECUTABLE_NAME}}",
         "CloseApplicationsFilter={{EXECUTABLE_NAME}},{{CORE_EXECUTABLE_NAME}},{{HELPER_EXECUTABLE_NAME}}"
         "{% for name in LEGACY_EXECUTABLE_NAMES %},{{name}}{% endfor %}",
@@ -550,6 +558,13 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_smoke, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=4)
     p.replace(linux_smoke, "MeowXCore", brand.core_name, count=2)
     p.replace(linux_smoke, "-name MeowX", f"-name {brand.linux_binary_name}")
+    # The GTK title bar and disclaimer layout put Agree at y=547 on the Xvfb screen.
+    p.replace(
+        linux_smoke,
+        "  # 「同意」按钮：1440×900 的屏上窗口居中、对话框在正中，按钮在中心右下 (+121, +77)",
+        "  # Click the center of Agree on the 1440x900 Xvfb screen.",
+    )
+    p.replace(linux_smoke, "xdotool mousemove 841 527 click 1", "xdotool mousemove 841 547 click 1", count=2)
 
     for relative in (
         "linux/packaging/appimage/make_config.yaml",
