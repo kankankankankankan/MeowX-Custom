@@ -510,7 +510,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
         f'ln -s ../share/{brand.linux_package_name}/{brand.linux_binary_name} "$PKG/usr/bin/{brand.linux_binary_name}"',
     )
     p.replace(linux_package, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=8)
-    p.replace(linux_package, "/usr/bin/meowx", f"/usr/bin/{brand.linux_binary_name}", count=3)
+    p.replace(linux_package, "/usr/bin/meowx", f"/usr/bin/{brand.linux_binary_name}", count=4)
     p.replace(linux_package, "meowx.desktop", brand.linux_desktop_file, count=2)
     p.replace(linux_package, "meowx.png", f"{brand.linux_icon_name}.png", count=2)
     p.replace(linux_package, "MeowXCore", brand.core_name, count=5)
