@@ -14,6 +14,41 @@ from urllib.parse import quote
 UPSTREAM = 'mmwx-group/meowC'
 BUILD_PATHS = ('.github/workflows', 'branding', 'config', 'scripts', 'licenses', 'patches', 'upstream.lock', 'LICENSE')
 
+CUSTOM_CHANGE_LABELS = {
+    'Configure Flutter Linux directly on runners': '修复 Linux Runner 的 Flutter 配置',
+    'Split Windows build steps for diagnostics': '拆分 Windows 构建步骤以便定位问题',
+    'Fix Linux package path replacement count': '修复 Linux 软件包路径替换数量',
+    'Align MeowX identities and harden Linux builds': '统一 MeowX 标识并增强 Linux 构建',
+    'Fix Windows migration and Linux smoke checks': '修复 Windows 迁移和 Linux 冒烟测试',
+    'Fix Windows migration path separators': '修复 Windows 迁移路径分隔符',
+    'Exercise legacy Windows install migration path': '增加旧版 Windows 安装迁移验证',
+    'Fix panel origin source replacement': '修复面板地址源码替换',
+    'Track upstream v0.6.6 and preserve Windows migration': '跟踪上游 v0.6.6 并保留 Windows 迁移',
+    'Keep panel sign-in origin private': '保持面板登录地址私有',
+    'Keep development instructions local [skip ci]': '保留本地开发说明',
+}
+
+
+def localize_custom_note(note):
+    if not isinstance(note, str) or not note.startswith('定制 · '):
+        return note
+    subject = note.removeprefix('定制 · ')
+    return '定制 · ' + CUSTOM_CHANGE_LABELS.get(subject, '更新定制配置与构建流程')
+
+
+def localize_history(history):
+    if not isinstance(history, list):
+        return history
+    localized = []
+    for entry in history:
+        if isinstance(entry, dict) and isinstance(entry.get('items'), list):
+            item_copy = dict(entry)
+            item_copy['items'] = [localize_custom_note(item) for item in entry['items']]
+            localized.append(item_copy)
+        else:
+            localized.append(entry)
+    return localized
+
 
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
@@ -42,7 +77,7 @@ def release_notes(previous, ref, sha):
     recipe = previous['recipe']
     if not re.fullmatch('[a-f0-9]{40}', recipe):
         raise ValueError('Invalid recipe SHA in release')
-    notes.extend('定制 · ' + subject for subject in
+    notes.extend(localize_custom_note('定制 · ' + subject) for subject in
                  command('git', 'log', '--first-parent', '--format=%s', f'{recipe}..HEAD', '--', *BUILD_PATHS).splitlines())
     return list(dict.fromkeys(notes)) or ['使用相同源码重新构建安装包。']
 
@@ -96,7 +131,7 @@ def main():
     if required and latest:
         manifest = json.loads(command('gh', 'release', 'download', latest['tagName'], '--repo', repo,
                                       '--pattern', 'latest.json', '--output', '-'))
-        history = manifest.get('changes', [])
+        history = localize_history(manifest.get('changes', []))
     plan = dict(data, notes=notes, history=history)
     Path('build.json').write_text(json.dumps(plan, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(data, indent=2))
