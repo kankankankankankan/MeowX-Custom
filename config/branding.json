@@ -40,6 +40,36 @@
     "legacyInstallerAppId": "CFB85AF5-3B26-57F0-928C-62171DD75D40",
     "legacyInternalNames": [
       "MeowXCustom"
+    ],
+    "legacyTaskNames": [
+      "MeowX Custom",
+      "MeowX Custom Dev",
+      "MeowXCustom",
+      "MeowXCustomDev"
+    ],
+    "legacyUserDataPaths": [
+      "MeowXCustom",
+      "kankankankankankan\\MeowXCustom",
+      "com.miaomiaowux.app"
+    ],
+    "legacyLocalDataPaths": [
+      "MeowXCustom"
+    ],
+    "legacyRegistryKeys": [
+      "Software\\com.kankankankankankan.meowxcustom",
+      "Software\\Kankankankankankan\\MeowXCustom",
+      "Software\\com.miaomiaowux.app",
+      "Software\\com.miaomiaowux\\MeowX"
+    ],
+    "currentUserDataPaths": [
+      "com.miaomiaowux\\MeowX"
+    ],
+    "currentLocalDataPaths": [
+      "MeowX"
+    ],
+    "currentRegistryKeys": [
+      "Software\\Bettbox",
+      "Software\\BettboxDev"
     ]
   },
   "linux": {

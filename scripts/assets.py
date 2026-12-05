@@ -28,7 +28,7 @@ CONFIG_PATH = PROJECT_ROOT / "config" / "branding.json"
 RESAMPLING = Image.Resampling.LANCZOS
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate MeowX brand assets from config/branding.json")
-    parser.add_argument("source", type=Path, metavar="SOURCE", help="MeowX v0.6.6 source directory")
+    parser.add_argument("source", type=Path, metavar="SOURCE", help="locked MeowX source directory")
     return parser.parse_args()
 
 

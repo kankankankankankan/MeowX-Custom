@@ -16,13 +16,26 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "branding.json"
-EXPECTED_UPSTREAM_VERSION = "0.6.6"
 PACKAGE_NAME = "MeowX"
 CHANNELS = ("stable", "beta")
 
 
 class AdaptationError(RuntimeError):
     pass
+
+
+def configured_upstream_version() -> str:
+    try:
+        raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise AdaptationError(f"cannot read {CONFIG_PATH}: {exc}") from exc
+    version = raw.get("sourceVersion") if isinstance(raw, dict) else None
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise AdaptationError(f"{CONFIG_PATH}: sourceVersion must be a semantic version")
+    return version
+
+
+EXPECTED_UPSTREAM_VERSION = configured_upstream_version()
 
 
 @dataclass(frozen=True)
@@ -174,8 +187,8 @@ def _check_source(source: Path) -> None:
         raise AdaptationError(f"SOURCE is not a directory: {source}")
     pubspec = _read(source / "pubspec.yaml")
     match = re.search(r"^version:\s*([^+\s]+)", pubspec, re.MULTILINE)
-    if not match:
-        found = match.group(1) if match else "unknown"
+    found = match.group(1) if match else "unknown"
+    if found != EXPECTED_UPSTREAM_VERSION:
         raise AdaptationError(f"expected upstream v{EXPECTED_UPSTREAM_VERSION}, found {found}")
 
 
@@ -306,7 +319,9 @@ def _adapt_strict_client(source: Path) -> bool:
 """
     function_at = text.find("Dio strictUpdateDio() {")
     if function_at < 0:
-        raise AdaptationError("could not locate strictUpdateDio in upstream v0.6.6")
+        raise AdaptationError(
+            f"could not locate strictUpdateDio in upstream v{EXPECTED_UPSTREAM_VERSION}"
+        )
     text = text[:function_at] + function
     return _write_if_changed(path, text)
 
@@ -453,7 +468,9 @@ def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Adapt MeowX v0.6.6 updater for MeowX-Custom")
+    parser = argparse.ArgumentParser(
+        description=f"Adapt MeowX v{EXPECTED_UPSTREAM_VERSION} updater for MeowX-Custom"
+    )
     parser.add_argument("source", type=Path, metavar="SOURCE")
     parser.add_argument("channel", choices=CHANNELS, metavar="CHANNEL")
     args = parser.parse_args()

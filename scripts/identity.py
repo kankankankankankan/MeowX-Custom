@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""[INPUT]: reads config/branding.json and an untouched MeowX v0.6.6 source tree.
+"""[INPUT]: reads config/branding.json and an untouched locked MeowX source tree.
 [OUTPUT]: applies platform identities and adapts Windows and Linux packaging.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+
+from windows_migration import apply_windows_packaging
 
 
 class IdentityError(RuntimeError):
@@ -47,6 +49,13 @@ class Brand:
     android_widget_prefix: str
     windows_legacy_installer_app_id: str
     windows_legacy_internal_names: tuple[str, ...]
+    windows_legacy_task_names: tuple[str, ...]
+    windows_legacy_user_data_paths: tuple[str, ...]
+    windows_legacy_local_data_paths: tuple[str, ...]
+    windows_legacy_registry_keys: tuple[str, ...]
+    windows_current_user_data_paths: tuple[str, ...]
+    windows_current_local_data_paths: tuple[str, ...]
+    windows_current_registry_keys: tuple[str, ...]
     linux_application_id: str
     linux_binary_name: str
     linux_package_name: str
@@ -95,6 +104,18 @@ def require_identifier(value: str, name: str, pattern: str) -> str:
     if re.fullmatch(pattern, value) is None:
         raise IdentityError(f"invalid {name}: {value!r}")
     return value
+
+
+def require_path_list(obj: dict[str, Any], key: str, pattern: str) -> tuple[str, ...]:
+    values = obj.get(key)
+    if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
+        raise IdentityError(f"windows.{key} must be an array of strings")
+    result = tuple(require_identifier(value, f"windows.{key}[]", pattern) for value in values)
+    if not result:
+        raise IdentityError(f"windows.{key} must not be empty")
+    if len(set(result)) != len(result):
+        raise IdentityError(f"windows.{key} must not contain duplicates")
+    return result
 
 
 def load_brand() -> Brand:
@@ -168,6 +189,41 @@ def load_brand() -> Brand:
         raise IdentityError("windows.legacyInternalNames must not be empty")
     if len(set(windows_legacy_internal_names)) != len(windows_legacy_internal_names):
         raise IdentityError("windows.legacyInternalNames must not contain duplicates")
+    windows_legacy_task_names = require_path_list(
+        windows,
+        "legacyTaskNames",
+        r"[A-Za-z0-9_. -]+",
+    )
+    windows_legacy_user_data_paths = require_path_list(
+        windows,
+        "legacyUserDataPaths",
+        r"[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
+    )
+    windows_legacy_local_data_paths = require_path_list(
+        windows,
+        "legacyLocalDataPaths",
+        r"[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
+    )
+    windows_legacy_registry_keys = require_path_list(
+        windows,
+        "legacyRegistryKeys",
+        r"Software\\[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
+    )
+    windows_current_user_data_paths = require_path_list(
+        windows,
+        "currentUserDataPaths",
+        r"[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
+    )
+    windows_current_local_data_paths = require_path_list(
+        windows,
+        "currentLocalDataPaths",
+        r"[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
+    )
+    windows_current_registry_keys = require_path_list(
+        windows,
+        "currentRegistryKeys",
+        r"Software\\[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
+    )
     linux_binary_name = require_identifier(
         require_string(linux, "binaryName"), "linux.binaryName", r"[a-z0-9]+(?:-[a-z0-9]+)*"
     )
@@ -195,6 +251,13 @@ def load_brand() -> Brand:
         android_widget_prefix=android_widget_prefix,
         windows_legacy_installer_app_id=legacy_installer_app_id,
         windows_legacy_internal_names=windows_legacy_internal_names,
+        windows_legacy_task_names=windows_legacy_task_names,
+        windows_legacy_user_data_paths=windows_legacy_user_data_paths,
+        windows_legacy_local_data_paths=windows_legacy_local_data_paths,
+        windows_legacy_registry_keys=windows_legacy_registry_keys,
+        windows_current_user_data_paths=windows_current_user_data_paths,
+        windows_current_local_data_paths=windows_current_local_data_paths,
+        windows_current_registry_keys=windows_current_registry_keys,
         linux_application_id=require_identifier(
             require_string(linux, "applicationId"), "linux.applicationId", r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+"
         ),
@@ -320,179 +383,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace("android/app/src/main/kotlin/com/appshub/bettbox/services/BaseServiceInterface.kt", '"MeowX Service"', f'"{brand.display_name} Service"')
     p.replace("android/app/src/main/kotlin/com/appshub/bettbox/services/BettboxVpnService.kt", 'setSession("MeowX")', f'setSession("{brand.display_name}")')
 
-    package_windows = "windows/packaging/exe/package_windows.dart"
-    p.replace(package_windows, "'MeowX-$appVersion-windows-$desc-setup'", f"'{brand.package_name}-$appVersion-windows-$desc-setup'")
-    legacy_names = brand.windows_legacy_internal_names
-    legacy_executable_names = [
-        f"{name}.exe" for name in legacy_names
-    ] + [
-        f"{name}Core.exe" for name in legacy_names
-    ] + [
-        f"{name}HelperService.exe" for name in legacy_names
-    ] + [
-        f"{name}DevCore.exe" for name in legacy_names
-    ] + [
-        f"{name}DevHelperService.exe" for name in legacy_names
-    ]
-    legacy_helper_service_names = [
-        f"{name}HelperService" for name in legacy_names
-    ] + [
-        f"{name}DevHelperService" for name in legacy_names
-    ]
-    legacy_task_names = [name for name in legacy_names] + [f"{name}Dev" for name in legacy_names]
-    legacy_user_data_paths = [
-        path
-        for name in legacy_names
-        for path in (name, f"kankankankankankan\\{name}")
-    ]
-
-    def dart_raw_list(values: list[str]) -> str:
-        return ", ".join(f"r'{value}'" for value in values)
-
-    legacy_identity_block = f"""  final legacyExecutableNames = <String>[{dart_raw_list(legacy_executable_names)}];
-  final legacyHelperServiceNames = <String>[{dart_raw_list(legacy_helper_service_names)}];
-  final legacyTaskNames = <String>[{dart_raw_list(legacy_task_names)}];
-  final legacyUserDataPaths = <String>[{dart_raw_list(legacy_user_data_paths)}];
-"""
-    legacy_task_assignments = "\n".join(
-        f"  TaskNames[{index + 1}] := '{name}';"
-        for index, name in enumerate(legacy_task_names)
-    )
-    legacy_user_data_assignments = "\n".join(
-        f"  UserDataPaths[{index + 2}] := AppDataPath + '\\{path}';"
-        for index, path in enumerate(legacy_user_data_paths)
-    )
-    p.replace(
-        package_windows,
-        "  final taskName = isDev ? 'MeowX Dev' : 'MeowX';",
-        "  final taskName = isDev ? 'MeowX Dev' : 'MeowX';\n"
-        f"{legacy_identity_block}",
-    )
-    p.replace(
-        package_windows,
-        "    'APP_ID': makeConfig['app_id'],\n",
-        f"    'APP_ID': '{brand.windows_legacy_installer_app_id}',\n",
-    )
-    p.replace(
-        package_windows,
-        "    'TASK_NAME': taskName,\n",
-        "    'TASK_NAME': taskName,\n"
-        "    'LEGACY_EXECUTABLE_NAMES': legacyExecutableNames,\n"
-        "    'LEGACY_HELPER_SERVICE_NAMES': legacyHelperServiceNames,\n"
-        "    'LEGACY_TASK_NAMES': legacyTaskNames,\n"
-        "    'LEGACY_USER_DATA_PATHS': legacyUserDataPaths,\n"
-        "    'LEGACY_INSTALL_DIR_NAME': r'" + legacy_names[0] + "',\n"
-        f"    'LEGACY_TASK_ASSIGNMENTS': r'''{legacy_task_assignments}''',\n"
-        f"    'LEGACY_USER_DATA_ASSIGNMENTS': r'''{legacy_user_data_assignments}''',\n",
-    )
-
-    inno = "windows/packaging/exe/inno_setup.iss"
-
-    p.replace(
-        inno,
-        "DefaultDirName={{INSTALL_DIR_NAME}}\n",
-        "DefaultDirName={{INSTALL_DIR_NAME}}\n"
-        "UsePreviousAppDir=no\n",
-    )
-    p.replace(
-        inno,
-        "  Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);",
-        "  if UninstallSilent then\n"
-        "    Response := IDNO\n"
-        "  else\n"
-        "    Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);",
-    )
-    p.replace(
-        inno,
-        "CloseApplicationsFilter={{EXECUTABLE_NAME}},{{CORE_EXECUTABLE_NAME}},{{HELPER_EXECUTABLE_NAME}}",
-        "CloseApplicationsFilter={{EXECUTABLE_NAME}},{{CORE_EXECUTABLE_NAME}},{{HELPER_EXECUTABLE_NAME}}"
-        "{% for name in LEGACY_EXECUTABLE_NAMES %},{{name}}{% endfor %}",
-    )
-    p.replace(
-        inno,
-        "  if IsProcessRunning('{{CORE_EXECUTABLE_NAME}}') then\n"
-        "    Exec('taskkill', '/f /im {{CORE_EXECUTABLE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "end;",
-        "  if IsProcessRunning('{{CORE_EXECUTABLE_NAME}}') then\n"
-        "    Exec('taskkill', '/f /im {{CORE_EXECUTABLE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "\n"
-        "  {% for service in LEGACY_HELPER_SERVICE_NAMES %}\n"
-        "  Exec('sc', 'stop {{service}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "  Exec('sc', 'delete {{service}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "  {% endfor %}\n"
-        "\n"
-        "  {% for process in LEGACY_EXECUTABLE_NAMES %}\n"
-        "  if IsProcessRunning('{{process}}') then\n"
-        "    Exec('taskkill', '/f /im {{process}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "  {% endfor %}\n"
-        "end;",
-    )
-    p.replace(
-        inno,
-        "procedure RegisterHelperService;",
-        "procedure MigrateLegacyInstall;\n"
-        "var\n"
-        "  UninstallKey: String;\n"
-        "  LegacyDir: String;\n"
-        "  NewDir: String;\n"
-        "  ResultCode: Integer;\n"
-        "begin\n"
-        "  LegacyDir := ExpandConstant('{autopf64}\\{{LEGACY_INSTALL_DIR_NAME}}');\n"
-        "  UninstallKey := 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{{APP_ID}}_is1';\n"
-        "  if not RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', LegacyDir) then\n"
-        "    RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', LegacyDir);\n"
-        "  NewDir := ExpandConstant('{app}');\n"
-        "  if CompareText(LegacyDir, NewDir) = 0 then\n"
-        "    Exit;\n"
-        "  if not DirExists(LegacyDir) then\n"
-        "    Exit;\n"
-        "  if DirExists(LegacyDir + '\\data') then\n"
-        "  begin\n"
-        "    if not DirExists(NewDir + '\\data') then\n"
-        "      ForceDirectories(NewDir + '\\data');\n"
-        "    Exec(ExpandConstant('{cmd}'), '/C robocopy \"' + LegacyDir + '\\data\" \"' + NewDir + '\\data\" /E /COPY:DAT /DCOPY:DAT /XC /XN /XO /R:1 /W:1', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "    if ResultCode > 7 then\n"
-        "      Exit;\n"
-        "  end;\n"
-        "  DelTree(LegacyDir, True, True, True);\n"
-        "end;\n\n"
-        "procedure MigrateLegacyUserData;\n"
-        "var\n"
-        "  LegacyDataDir: String;\n"
-        "  NewDataDir: String;\n"
-        "begin\n"
-        "  LegacyDataDir := ExpandConstant('{userappdata}\\MeowXCustom');\n"
-        "  NewDataDir := ExpandConstant('{userappdata}\\com.miaomiaowux.app');\n"
-        "  if DirExists(LegacyDataDir) and not DirExists(NewDataDir) then\n"
-        "    RenameFile(LegacyDataDir, NewDataDir);\n"
-        "end;\n\n"
-        "procedure RegisterHelperService;",
-    )
-    p.replace(
-        inno,
-        "    ForceKillProcesses(False);\n  end;",
-        "    ForceKillProcesses(False);\n"
-        "    MigrateLegacyInstall;\n"
-        "    MigrateLegacyUserData;\n"
-        "  end;",
-    )
-    p.replace(
-        inno,
-        "TaskNames := ['{{TASK_NAME}}'];",
-        "SetArrayLength(TaskNames, 1{% for name in LEGACY_TASK_NAMES %} + 1{% endfor %});\n"
-        "  TaskNames[0] := '{{TASK_NAME}}';\n"
-        "  {{LEGACY_TASK_ASSIGNMENTS}}",
-    )
-    p.replace(
-        inno,
-        "  SetArrayLength(UserDataPaths, 2);\n"
-        "  UserDataPaths[0] := AppDataPath + '\\com.miaomiaowux.app';\n"
-        "  UserDataPaths[1] := AppDataPath + '\\com.miaomiaowux\\MeowX';",
-        "  SetArrayLength(UserDataPaths, 2{% for path in LEGACY_USER_DATA_PATHS %} + 1{% endfor %});\n"
-        "  UserDataPaths[0] := AppDataPath + '\\com.miaomiaowux.app';\n"
-        "  UserDataPaths[1] := AppDataPath + '\\com.miaomiaowux\\MeowX';\n"
-        "  {{LEGACY_USER_DATA_ASSIGNMENTS}}",
-    )
+    apply_windows_packaging(p, brand)
 
     p.replace("linux/CMakeLists.txt", 'set(BINARY_NAME "MeowX")', f'set(BINARY_NAME "{brand.linux_binary_name}")')
     p.replace("linux/CMakeLists.txt", 'set(APPLICATION_ID "com.miaomiaowux.app")', f'set(APPLICATION_ID "{brand.linux_application_id}")')
@@ -650,7 +541,9 @@ def apply(source: Path, brand: Brand) -> tuple[list[str], int]:
         raise IdentityError(f"source is not a MeowX checkout: {source}") from exc
     version_match = re.search(r"^version:\s*([^+\s]+)", pubspec_text, re.MULTILINE)
     if version_match is None:
-        actual = version_match.group(1) if version_match else "unknown"
+        raise IdentityError(f"incompatible source version: expected {brand.source_version}, found unknown")
+    actual = version_match.group(1)
+    if actual != brand.source_version:
         raise IdentityError(f"incompatible source version: expected {brand.source_version}, found {actual}")
 
     text_plan = build_text_plan(source, brand)
