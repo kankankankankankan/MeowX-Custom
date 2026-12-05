@@ -570,24 +570,18 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
         card = "lib/meowx/pages/me/account_card.dart"
         p.replace(
             card,
-            "  final account = ref.read(meowSettingProvider).account;
-"
+            "  final account = ref.read(meowSettingProvider).account;\n"
             "  final host = TextEditingController(text: account.host);",
             f"  const loginOrigin = {url_literal(panel_url)};",
         )
         p.replace(card, "actions.login(host: host.text,", "actions.login(host: loginOrigin,")
         p.replace(
             card,
-            "                TextField(
-"
-            "                  controller: host,
-"
-            "                  decoration: const InputDecoration(labelText: '主控地址', hintText: 'https://panel.example.com'),
-"
-            "                  keyboardType: TextInputType.url,
-"
-            "                ),
-"
+            "                TextField(\n"
+            "                  controller: host,\n"
+            "                  decoration: const InputDecoration(labelText: '主控地址', hintText: 'https://panel.example.com'),\n"
+            "                  keyboardType: TextInputType.url,\n"
+            "                ),\n"
             "                const SizedBox(height: 8),",
             "                // Sign-in uses the configured HTTPS origin.",
         )
