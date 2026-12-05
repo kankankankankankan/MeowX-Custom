@@ -514,7 +514,13 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_package, "meowx.desktop", brand.linux_desktop_file, count=2)
     p.replace(linux_package, "meowx.png", f"{brand.linux_icon_name}.png", count=2)
     p.replace(linux_package, "MeowXCore", brand.core_name, count=5)
-    p.replace(linux_package, "Package: meowx", f"Package: {brand.linux_package_name}")
+    p.replace(
+        linux_package,
+        "Package: meowx",
+        f"Package: {brand.linux_package_name}\n"
+        "Replaces: meowx-custom\n"
+        "Conflicts: meowx-custom",
+    )
     p.replace(linux_package, "Maintainer: MeowX", f"Maintainer: {brand.display_name}")
     p.replace(linux_package, "Homepage: https://meowx.net", f"Homepage: {brand.repository}")
     p.replace(linux_package, "Description: MeowX proxy client", f"Description: {brand.display_name} proxy client")

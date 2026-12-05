@@ -17,7 +17,7 @@ from urllib.parse import urljoin, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "branding.json"
 EXPECTED_UPSTREAM_VERSION = "0.6.6"
-PACKAGE_NAME = "MeowX-Custom"
+PACKAGE_NAME = "MeowX"
 CHANNELS = ("stable", "beta")
 
 
@@ -395,8 +395,8 @@ def _adapt_update_tests(source: Path, branding: Branding, channel: str) -> int:
     if branding.update_url:
         manifest = _validate_manifest_url(branding.update_url, channel)
         if re.search(r"/(beta|stable)/latest\.json$", urlsplit(manifest).path):
-            cdn_package = urljoin(manifest, "../releases/v1.0.11-beta/MeowX-Custom-1.0.11-windows-amd64-setup.exe")
-            cdn_outside = urljoin(manifest, "../rules_list/MeowX-Custom-1.0.11-windows-amd64-setup.exe")
+            cdn_package = urljoin(manifest, "../releases/v1.0.11-beta/MeowX-1.0.11-windows-amd64-setup.exe")
+            cdn_outside = urljoin(manifest, "../rules_list/MeowX-1.0.11-windows-amd64-setup.exe")
             cdn_tests = (
                 f"      expect(isTrustedUpdateUrl('{_dart_string(cdn_package)}'), isTrue);\n"
                 f"      expect(isTrustedUpdateUrl('{_dart_string(cdn_outside)}'), isFalse);\n"

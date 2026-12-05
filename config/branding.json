@@ -2,8 +2,8 @@
   "sourceVersion": "0.6.6",
   "displayName": "MeowX",
   "internalName": "MeowX",
-  "brandName": "MeowX-Custom",
-  "packageName": "MeowX-Custom",
+  "brandName": "MeowX",
+  "packageName": "MeowX",
   "logo": "branding/original/meowx-yellow.png",
   "repository": "https://github.com/kankankankankankan/MeowX-Custom",
   "channel": "beta",
@@ -44,9 +44,9 @@
   },
   "linux": {
     "applicationId": "com.kankankankankankan.meowxcustom",
-    "binaryName": "meowx-custom",
-    "packageName": "meowx-custom",
-    "desktopFileName": "meowx-custom.desktop",
-    "iconName": "meowx-custom"
+    "binaryName": "meowx",
+    "packageName": "meowx",
+    "desktopFileName": "meowx.desktop",
+    "iconName": "meowx"
   }
 }

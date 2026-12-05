@@ -26,7 +26,7 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 配置与更新
 
-`displayName` 控制显示名称，默认 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器继续使用旧版 AppId，并在安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录及用户数据，再清理旧计划任务。发布包文件名继续使用 `MeowX-Custom`，用于定制发布清单。Android 包名、Linux 标识和更新清单名称继续保持定制值。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+`displayName`、`brandName` 和发布包文件名统一为 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器继续使用旧版 AppId，并在安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录及用户数据，再清理旧计划任务。Android applicationId 继续使用 `com.kankankankankankan.meowxcustom`，用于覆盖升级已安装的旧 APK。Linux 使用 `meowx` 标识，Deb 包声明替换旧的 `meowx-custom` 包。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
 
 `panel.defaultUrl` 可设为客户端专用 HTTPS 入口。配置后，「我的」登录表单只显示账号和密码，由主控决定是否要求二步验证。留空时显示主控地址输入框。生产入口需通过主控签名证书的域名校验，并转发认证、头像和订阅请求。将真实面板地址保存在反代服务端配置中。签名证书、头像和订阅返回的地址均使用客户端入口。
 

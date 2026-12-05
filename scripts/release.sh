@@ -8,6 +8,7 @@ version=$(jq -er .version "$plan")
 build=$(jq -er .build "$plan")
 tag=$(jq -er .tag "$plan")
 channel=$(jq -er .channel "$plan")
+package=$(jq -er .packageName config/branding.json)
 mkdir dist
 cp bundles/windows/*.exe bundles/android/*.apk bundles/android-universal/*.apk dist/
 for arch in amd64 arm64; do cp "bundles/linux-$arch/"*.deb "bundles/linux-$arch/"*.AppImage dist/; done
@@ -21,7 +22,7 @@ upref=$(jq -er .ref "$plan")
 sha=$(jq -er .sha "$plan")
 fingerprint=$(jq -er .fingerprint "$plan")
 cat > release-notes.md <<EOF
-MeowX-Custom $version ($channel), built from [mmwx-group/meowC $upref](https://github.com/mmwx-group/meowC/commit/$sha).
+$package $version ($channel), built from [mmwx-group/meowC $upref](https://github.com/mmwx-group/meowC/commit/$sha).
 
 Windows AMD64 installer, Android ARM64 and universal APKs, and Linux AMD64/ARM64 DEB and AppImage. Android APKs use the pinned release certificate. If upgrading from an APK marked testkey, back up your settings, uninstall the old APK and install this release once. Windows binaries have no commercial Authenticode signature. The source archive includes the customized source tree, pinned proxy core, notices and build recipe.
 
@@ -33,7 +34,7 @@ $(jq -r '.notes[] | "- " + .' "$plan")
 
 <!-- build-fingerprint=$fingerprint -->
 EOF
-args=(--draft --target "$GITHUB_SHA" --title "MeowX-Custom $tag" --notes-file release-notes.md)
+args=(--draft --target "$GITHUB_SHA" --title "$package $tag" --notes-file release-notes.md)
 if [[ $channel == beta ]]; then args+=(--prerelease); fi
 if existing=$(gh release view "$tag" --json isDraft,targetCommitish); then
   jq -e --arg sha "$GITHUB_SHA" '.targetCommitish==$sha' <<<"$existing" >/dev/null
