@@ -253,9 +253,7 @@ jobs:
           git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: |
-          if ! flutter config --enable-linux-desktop; then
-            echo 'flutter config failed, writing the desktop feature flag directly'
-            python3 - <<'PY'
+          python3 - <<'PY'
           import json
           from pathlib import Path
 
@@ -268,7 +266,6 @@ jobs:
           settings['enable-linux-desktop'] = True
           path.write_text(json.dumps(settings, indent=2) + '\\n', encoding='utf-8')
           PY
-          fi
           flutter pub get --enforce-lockfile
           dart run build_runner build -d
           dart setup.dart linux --arch "$ARCH" --out core-only
