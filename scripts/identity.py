@@ -387,6 +387,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     )
 
     inno = "windows/packaging/exe/inno_setup.iss"
+
     p.replace(
         inno,
         "DefaultDirName={{INSTALL_DIR_NAME}}\n",
@@ -426,6 +427,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
         "  UninstallKey: String;\n"
         "  LegacyDir: String;\n"
         "  NewDir: String;\n"
+        "  ResultCode: Integer;\n"
         "begin\n"
         "  LegacyDir := ExpandConstant('{autopf64}\\{{LEGACY_INSTALL_DIR_NAME}}');\n"
         "  UninstallKey := 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{{APP_ID}}_is1';\n"
@@ -438,11 +440,10 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
         "    Exit;\n"
         "  if DirExists(LegacyDir + '\\data') then\n"
         "  begin\n"
-        "    if not DirExists(NewDir) then\n"
-        "      ForceDirectories(NewDir);\n"
-        "    if DirExists(NewDir + '\\data') then\n"
-        "      Exit;\n"
-        "    if not RenameFile(LegacyDir + '\\data', NewDir + '\\data') then\n"
+        "    if not DirExists(NewDir + '\\data') then\n"
+        "      ForceDirectories(NewDir + '\\data');\n"
+        "    Exec(ExpandConstant('{cmd}'), '/C robocopy \"' + LegacyDir + '\\data\" \"' + NewDir + '\\data\" /E /COPY:DAT /DCOPY:DAT /XC /XN /XO /R:1 /W:1', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
+        "    if ResultCode > 7 then\n"
         "      Exit;\n"
         "  end;\n"
         "  DelTree(LegacyDir, True, True, True);\n"
@@ -525,6 +526,12 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_package, 'APPIMAGE="$DIST/MeowX-', f'APPIMAGE="$DIST/{brand.package_name}-')
 
     linux_smoke = "linux/packaging/smoke_linux.sh"
+    p.replace(
+        linux_smoke,
+        "xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- bash \"$0\" \"$TAG\" --display\n",
+        "if [[ ! -S /run/dbus/system_bus_socket ]]; then dbus-daemon --system --fork; fi\n"
+        "xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- bash \"$0\" \"$TAG\" --display\n",
+    )
     p.replace(linux_smoke, "  meowx >", f"  {brand.linux_binary_name} >")
     p.replace(linux_smoke, "meowx.desktop", brand.linux_desktop_file, count=2)
     p.replace(linux_smoke, "miaomiaowu://", f"{brand.login_scheme}://", count=3)
