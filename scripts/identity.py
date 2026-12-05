@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT]: reads config/branding.json and an untouched MeowX v0.6.4 source tree.
-[OUTPUT]: applies independent Android, Windows, and future Linux identities plus shared names, colors, and links.
+[OUTPUT]: Platform identities, shared branding, links and the configured account sign-in form.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
 """
 
@@ -476,9 +476,30 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
             raise IdentityError("Brand links and panel defaults require HTTPS")
         return "'" + value + "'"
 
-    panel_default = url_literal(settings["panel"]["defaultUrl"])
-    if panel_default != "''":
-        p.replace("lib/meowx/pages/me/account_card.dart", "text: account.host)", f"text: account.host.isEmpty ? {panel_default} : account.host)")
+    panel_url = settings["panel"]["defaultUrl"]
+    if panel_url:
+        panel_origin = urlparse(panel_url)
+        if (panel_origin.path not in ("", "/") or panel_origin.params or panel_origin.query or panel_origin.fragment
+                or panel_origin.username is not None or panel_origin.password is not None):
+            raise IdentityError("panel.defaultUrl must be an HTTPS origin")
+        card = "lib/meowx/pages/me/account_card.dart"
+        p.replace(
+            card,
+            "  final account = ref.read(meowSettingProvider).account;\n"
+            "  final host = TextEditingController(text: account.host);",
+            f"  const loginOrigin = {url_literal(panel_url)};",
+        )
+        p.replace(card, "actions.login(host: host.text,", "actions.login(host: loginOrigin,")
+        p.replace(
+            card,
+            "                TextField(\n"
+            "                  controller: host,\n"
+            "                  decoration: const InputDecoration(labelText: '主控地址', hintText: 'https://panel.example.com'),\n"
+            "                  keyboardType: TextInputType.url,\n"
+            "                ),\n"
+            "                const SizedBox(height: 8),",
+            "                // Sign-in uses the configured HTTPS origin.",
+        )
     rows = "lib/meowx/pages/me/settings_rows.dart"
     if not settings["features"]["showCoreVersion"]:
         p.replace(rows, "if (meowCoreVersion.isNotEmpty) MeRow", "if (false && meowCoreVersion.isNotEmpty) MeRow")

@@ -26,7 +26,9 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 配置与更新
 
-`displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色，`panel.defaultUrl` 预填新用户的主控地址。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+`displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+
+`panel.defaultUrl` 可设为客户端专用 HTTPS 入口。配置后，「我的」登录表单只显示账号和密码，由主控决定是否要求二步验证。留空时显示主控地址输入框。生产入口需通过主控签名证书的域名校验，并转发认证、头像和订阅请求。将真实面板地址保存在反代服务端配置中。签名证书、头像和订阅返回的地址均使用客户端入口。
 
 `channel` 默认 `beta`。客户端通过 `updateUrl` 读取 COS CDN 的 `tools/meowx-custom/{channel}/latest.json`，并从同一前缀的 `releases/` 下载版本化安装包。`updateUrl` 支持 HTTPS 地址和 `{channel}` 占位符。原更新地址已撤下时，旧版客户端需手动安装新版一次，之后从 `tools/` 检查更新。GitHub 保留各版本完整源码。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，发布详情的 `build.json` 记录对应上游版本、提交和核心提交。
 
