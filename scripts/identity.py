@@ -535,7 +535,10 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(
         linux_smoke,
         "xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- bash \"$0\" \"$TAG\" --display\n",
-        "if [[ ! -S /run/dbus/system_bus_socket ]]; then dbus-daemon --system --fork; fi\n"
+        "if [[ ! -S /run/dbus/system_bus_socket ]]; then\n"
+        "  mkdir -p /run/dbus\n"
+        "  dbus-daemon --system --fork\n"
+        "fi\n"
         "xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- bash \"$0\" \"$TAG\" --display\n",
     )
     p.replace(linux_smoke, "  meowx >", f"  {brand.linux_binary_name} >")

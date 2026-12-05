@@ -1,5 +1,6 @@
 # [INPUT] Inno installer. [OUTPUT] Verified installation, startup and uninstall.
 # [POS] Windows runner.
+# [PROTOCOL] Update this header on change, then check AGENTS.md
 $ErrorActionPreference = 'Stop'
 $installer = @(Get-ChildItem dist/*-setup.exe)
 if ($installer.Count -ne 1) { throw 'Expected one installer' }
@@ -10,9 +11,25 @@ $legacyUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall
 
 function Wait-ProcessWithTimeout($process, $name) {
   if (!$process.WaitForExit(180000)) {
+    Write-Host "${name} still running after timeout. Active MeowX processes:"
+    Get-Process -Name 'MeowX','MeowXCore','MeowXHelperService','MeowXDev','MeowXDevCore','MeowXDevHelperService','MeowXCustom','MeowXCustomCore','MeowXCustomHelperService' -ErrorAction SilentlyContinue |
+      Select-Object Id, ProcessName, Path | Format-Table -AutoSize | Out-String | Write-Host
+    Write-Host "Installed directory contents:"
+    if (Test-Path $dest) { Get-ChildItem -LiteralPath $dest -Force | Select-Object Name, Length, Mode | Format-Table -AutoSize | Out-String | Write-Host }
     $process.Kill($true)
     throw "$name timed out after 180 seconds"
   }
+}
+
+function Stop-InstalledProcesses {
+  $services = @('MeowXHelperService', 'MeowXCustomHelperService')
+  for ($index = 0; $index -lt $services.Count; $index++) {
+    $service = $services[$index]
+    & sc.exe stop $service 2>$null | Out-Null
+  }
+  Get-Process -Name 'MeowX','MeowXCore','MeowXHelperService','MeowXDev','MeowXDevCore','MeowXDevHelperService','MeowXCustom','MeowXCustomCore','MeowXCustomHelperService' -ErrorAction SilentlyContinue |
+    Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
 }
 
 New-Item -ItemType Directory -Force $legacyData | Out-Null
@@ -32,6 +49,7 @@ if (!$running) { $running = Start-Process $app[0].FullName -PassThru }
 Start-Sleep -Seconds 10
 if ($running.HasExited) { throw "Application exited early: $($running.ExitCode)" }
 $running.Kill(); $running.WaitForExit()
+Stop-InstalledProcesses
 $remove = Start-Process (Get-ChildItem "$dest/unins*.exe")[0].FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
 Wait-ProcessWithTimeout $remove 'Inno uninstall'
 Remove-Item -LiteralPath $legacyUninstallKey -Recurse -Force -ErrorAction SilentlyContinue
