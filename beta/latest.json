@@ -2,86 +2,92 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.31",
-      "build": "31",
-      "releasedAt": "2026-12-05T14:42:49Z",
+      "version": "1.0.32",
+      "build": "32",
+      "releasedAt": "2026-12-05T19:21:45Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.31-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-android-arm64-v8a.apk",
-          "size": 68754073,
-          "sha256": "51ff854bbc1e655599efbc8ddb8502858c9aee2d2be2ebd356eadde9a5a750cf"
+          "name": "MeowX-1.0.32-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-android-arm64-v8a.apk",
+          "size": 68754078,
+          "sha256": "8611fd36acceee06d42cd3f2fa7b8ec8c6ee304d82ec4480867dd144e49a377f"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.31-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-android-universal.apk",
-          "size": 151389132,
-          "sha256": "16418a59b6bfcba8ff0e0590cdf596928908906342bd515cbfb0a61c44778e5c"
+          "name": "MeowX-1.0.32-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-android-universal.apk",
+          "size": 151389143,
+          "sha256": "04507b3ac926a97f36748061daf89d95c650c8e34fb40a400f1ad745f1813cd6"
         }
       ]
     },
     "linux": {
-      "version": "1.0.31",
-      "build": "31",
-      "releasedAt": "2026-12-05T14:42:49Z",
+      "version": "1.0.32",
+      "build": "32",
+      "releasedAt": "2026-12-05T19:21:45Z",
       "files": [
         {
           "kind": "appimage",
           "arch": "amd64",
-          "name": "MeowX-1.0.31-linux-amd64.AppImage",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-amd64.AppImage",
+          "name": "MeowX-1.0.32-linux-amd64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-linux-amd64.AppImage",
           "size": 59165176,
-          "sha256": "50ed8b46357098a74e1508c78b0d2c1accea8e16eac5c4c9d3cacdb86aab18ea"
+          "sha256": "ccbf86901a885fe5cf81d39401c4c773a9ba038e1924d9e30bbfc8a8bd83cfb0"
         },
         {
           "kind": "deb",
           "arch": "amd64",
-          "name": "MeowX-1.0.31-linux-amd64.deb",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-amd64.deb",
-          "size": 48016996,
-          "sha256": "416ef2769969ef4afda74f16f6699cbf54d30747a372181ede7a373f8c48ee57"
+          "name": "MeowX-1.0.32-linux-amd64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-linux-amd64.deb",
+          "size": 48011940,
+          "sha256": "a429dc83f1ee20ed24a9e7dd2f99a1fc9bb7d3334bc8385cb0ded84322c26cce"
         },
         {
           "kind": "appimage",
           "arch": "arm64",
-          "name": "MeowX-1.0.31-linux-arm64.AppImage",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-arm64.AppImage",
+          "name": "MeowX-1.0.32-linux-arm64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-linux-arm64.AppImage",
           "size": 56392200,
-          "sha256": "1a1f11549335fe73ba4b12259cee1a1eb1fcbb2b654768466f3ecdd72e8d705f"
+          "sha256": "5f52cc82c3a016edf0dddf400780754a43d0278bbee05863723972a08be7a965"
         },
         {
           "kind": "deb",
           "arch": "arm64",
-          "name": "MeowX-1.0.31-linux-arm64.deb",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-linux-arm64.deb",
-          "size": 44564596,
-          "sha256": "33c2d0ed27156ff3e210d38afa790986fec40f787be185b63ecc7290238584d3"
+          "name": "MeowX-1.0.32-linux-arm64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-linux-arm64.deb",
+          "size": 44561120,
+          "sha256": "9cc0d8a56e5fa7593ad999ce91ca228c9c67dad60fdb237921dd4f5a35488846"
         }
       ]
     },
     "windows": {
-      "version": "1.0.31",
-      "build": "31",
-      "releasedAt": "2026-12-05T14:42:49Z",
+      "version": "1.0.32",
+      "build": "32",
+      "releasedAt": "2026-12-05T19:21:45Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.31-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.31-beta/MeowX-1.0.31-windows-amd64-setup.exe",
-          "size": 51297392,
-          "sha256": "08cdfb37436b6dc5098ca1cd8a127dcb555366f2997ac5b69a3a88f4e764f1c5"
+          "name": "MeowX-1.0.32-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.32-beta/MeowX-1.0.32-windows-amd64-setup.exe",
+          "size": 51296817,
+          "sha256": "a3ea0f8695946791f657380904faaec238b0e60d3f5985cf6fd87b85f116c0b0"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-05T14:42:49Z",
+  "updatedAt": "2026-12-05T19:21:45Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.32",
+      "items": [
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
     {
       "version": "1.0.31",
       "items": [
@@ -97,20 +103,20 @@
         "上游 · Windows / Linux：窗口按钮挪到顶上单独一条 40 高的窗口栏，修窗口缩小再滚动后首页电源键被最小化 / 最大化按钮挡住",
         "上游 · Android：VPN 被系统收掉后能恢复、起停失败收干净；「休眠时暂停」缺省改关，加了电池优化白名单的不暂停（Bettbox 底层）",
         "上游 · 0.6.6 (58)：管理员可在转发链入口气泡里自选入口（只改这台设备，入口异常自动回到跟随主控并提醒）；本地规则同步预览显示同时影响的其它订阅；「同步间隔」「主控通知」挪进「代理与测速」；修复「统一延迟」重启后被改回去；解锁计数与颜色同主控；Windows / Linux 窗口按钮挪到顶上单独一条窗口栏；安卓 VPN 被系统收掉后能恢复、「休眠时暂停」缺省改关",
-        "定制 · 修复 Windows 安装测试误报并记录迁移、启动和卸载结果",
-        "定制 · 修复 Windows 静默卸载并保留用户数据，修正 Linux 深链冒烟测试",
         "定制 · 更新定制配置与构建流程",
-        "定制 · 修复 Linux Runner 的 Flutter 配置",
-        "定制 · 拆分 Windows 构建步骤以便定位问题",
-        "定制 · 修复 Linux 软件包路径替换数量",
-        "定制 · 统一 MeowX 标识并增强 Linux 构建",
-        "定制 · 修复 Windows 迁移和 Linux 冒烟测试",
-        "定制 · 修复 Windows 迁移路径分隔符",
-        "定制 · 增加旧版 Windows 安装迁移验证",
-        "定制 · 修复面板地址源码替换",
-        "定制 · 跟踪上游 v0.6.6 并保留 Windows 迁移",
-        "定制 · 保持面板登录地址私有",
-        "定制 · 保留本地开发说明"
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程",
+        "定制 · 更新定制配置与构建流程"
       ]
     },
     {
