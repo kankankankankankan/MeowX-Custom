@@ -2,7 +2,7 @@
 
 这是一个构建覆盖层。它在构建时固定拉取 `mmwx-group/meowC` 的上游提交，应用品牌资源与最小补丁，再构建独立的 Android、Windows 和 Linux 客户端。
 
-当前锁定上游版本为 `v0.6.4`，提交 `1a0c4da9051b27ecbe84f97fabaceba3ec6866aa`。上游许可证为 GPL-3.0，发布源码包包含实际构建所需的上游源码、子模块与定制文件。
+Windows、Android 和 Linux 发布覆盖层当前锁定上游版本为 `v0.6.6`，提交 `a01633a9c1a3941bc0366d642891b3149dca37aa`。鸿蒙源码已从主项目维护范围移除。上游许可证为 GPL-3.0，发布源码包包含实际构建所需的上游源码、子模块与定制文件。
 
 ## 本地检查
 
@@ -26,7 +26,7 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 配置与更新
 
-`displayName` 控制显示名称，默认 MeowX。`internalName`、`android.applicationId`、`windows.appId` 和 `windows.appUserModelId` 标识安装实例。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+`displayName` 控制显示名称，默认 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器继续使用旧版 AppId，并在安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录及用户数据，再清理旧计划任务。发布包文件名继续使用 `MeowX-Custom`，用于定制发布清单。Android 包名、Linux 标识和更新清单名称继续保持定制值。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
 
 `panel.defaultUrl` 可设为客户端专用 HTTPS 入口。配置后，「我的」登录表单只显示账号和密码，由主控决定是否要求二步验证。留空时显示主控地址输入框。生产入口需通过主控签名证书的域名校验，并转发认证、头像和订阅请求。将真实面板地址保存在反代服务端配置中。签名证书、头像和订阅返回的地址均使用客户端入口。
 

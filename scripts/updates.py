@@ -16,7 +16,7 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "branding.json"
-EXPECTED_UPSTREAM_VERSION = "0.6.4"
+EXPECTED_UPSTREAM_VERSION = "0.6.6"
 PACKAGE_NAME = "MeowX-Custom"
 CHANNELS = ("stable", "beta")
 
@@ -306,7 +306,7 @@ def _adapt_strict_client(source: Path) -> bool:
 """
     function_at = text.find("Dio strictUpdateDio() {")
     if function_at < 0:
-        raise AdaptationError("could not locate strictUpdateDio in upstream v0.6.4")
+        raise AdaptationError("could not locate strictUpdateDio in upstream v0.6.6")
     text = text[:function_at] + function
     return _write_if_changed(path, text)
 
@@ -453,7 +453,7 @@ def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Adapt MeowX v0.6.4 updater for MeowX-Custom")
+    parser = argparse.ArgumentParser(description="Adapt MeowX v0.6.6 updater for MeowX-Custom")
     parser.add_argument("source", type=Path, metavar="SOURCE")
     parser.add_argument("channel", choices=CHANNELS, metavar="CHANNEL")
     args = parser.parse_args()

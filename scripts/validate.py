@@ -19,7 +19,7 @@ def main() -> int:
     if not logo.is_file() or not logo.is_relative_to(ROOT): raise SystemExit('logo must be a repository file')
     subprocess.run([sys.executable, '-m', 'py_compile', *map(str, (ROOT / 'scripts').glob('*.py'))], check=True)
     lock = json.loads((ROOT / 'upstream.lock').read_text())
-    if lock['tag'] != 'v0.6.4' or len(lock['sha']) != 40 or len(lock['core']) != 40: raise SystemExit('invalid upstream lock')
+    if lock['tag'] != 'v0.6.6' or len(lock['sha']) != 40 or len(lock['core']) != 40: raise SystemExit('invalid upstream lock')
     print('configuration, logo, Python syntax and upstream lock passed')
 
 if __name__ == '__main__': main()

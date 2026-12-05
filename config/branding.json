@@ -1,7 +1,7 @@
 {
-  "sourceVersion": "0.6.4",
+  "sourceVersion": "0.6.6",
   "displayName": "MeowX",
-  "internalName": "MeowXCustom",
+  "internalName": "MeowX",
   "brandName": "MeowX-Custom",
   "packageName": "MeowX-Custom",
   "logo": "branding/original/meowx-yellow.png",
@@ -36,13 +36,11 @@
     "widgetActionPrefix": "com.kankankankankankan.meowxcustom.widget"
   },
   "windows": {
-    "appId": "CFB85AF5-3B26-57F0-928C-62171DD75D40",
-    "appUserModelId": "Kankankankankankan.MeowXCustom",
-    "publisher": "kankankankankankan",
-    "companyName": "kankankankankankan",
-    "registryKey": "Software\\Kankankankankankan\\MeowXCustom",
-    "windowClass": "MEOWX_CUSTOM_RUNNER_WIN32_WINDOW",
-    "mutexName": "Kankankankankankan.MeowXCustom.SingleInstance"
+    "followUpstreamIdentity": true,
+    "legacyInstallerAppId": "CFB85AF5-3B26-57F0-928C-62171DD75D40",
+    "legacyInternalNames": [
+      "MeowXCustom"
+    ]
   },
   "linux": {
     "applicationId": "com.kankankankankankan.meowxcustom",

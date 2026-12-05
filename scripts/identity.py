@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""[INPUT]: reads config/branding.json and an untouched MeowX v0.6.4 source tree.
-[OUTPUT]: Platform identities, shared branding, links and the configured account sign-in form.
+"""[INPUT]: reads config/branding.json and an untouched MeowX v0.6.6 source tree.
+[OUTPUT]: applies Android and Linux identities while preserving the upstream Windows identity.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 
 from __future__ import annotations
@@ -44,13 +45,8 @@ class Brand:
     import_schemes: tuple[str, str]
     android_application_id: str
     android_widget_prefix: str
-    windows_app_id: str
-    windows_aumid: str
-    windows_publisher: str
-    windows_company: str
-    windows_registry_key: str
-    windows_window_class: str
-    windows_mutex_name: str
+    windows_legacy_installer_app_id: str
+    windows_legacy_internal_names: tuple[str, ...]
     linux_application_id: str
     linux_binary_name: str
     linux_package_name: str
@@ -156,12 +152,22 @@ def load_brand() -> Brand:
     android_widget_prefix = require_identifier(
         require_string(android, "widgetActionPrefix"), "android.widgetActionPrefix", r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+"
     )
-    windows_app_id = require_identifier(
-        require_string(windows, "appId"), "windows.appId", r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}"
+    legacy_installer_app_id = require_identifier(
+        require_string(windows, "legacyInstallerAppId"),
+        "windows.legacyInstallerAppId",
+        r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}",
     ).upper()
-    windows_window_class = require_identifier(
-        require_string(windows, "windowClass"), "windows.windowClass", r"[A-Z][A-Z0-9_]*"
+    legacy_internal_names = windows.get("legacyInternalNames", [])
+    if not isinstance(legacy_internal_names, list) or any(not isinstance(value, str) for value in legacy_internal_names):
+        raise IdentityError("windows.legacyInternalNames must be an array of strings")
+    windows_legacy_internal_names = tuple(
+        require_identifier(value, "windows.legacyInternalNames[]", r"[A-Za-z][A-Za-z0-9]*")
+        for value in legacy_internal_names
     )
+    if not windows_legacy_internal_names:
+        raise IdentityError("windows.legacyInternalNames must not be empty")
+    if len(set(windows_legacy_internal_names)) != len(windows_legacy_internal_names):
+        raise IdentityError("windows.legacyInternalNames must not contain duplicates")
     linux_binary_name = require_identifier(
         require_string(linux, "binaryName"), "linux.binaryName", r"[a-z0-9]+(?:-[a-z0-9]+)*"
     )
@@ -187,13 +193,8 @@ def load_brand() -> Brand:
         import_schemes=("clash", "clashmeta"),
         android_application_id=android_application_id,
         android_widget_prefix=android_widget_prefix,
-        windows_app_id=windows_app_id,
-        windows_aumid=require_identifier(require_string(windows, "appUserModelId"), "windows.appUserModelId", r"[A-Za-z0-9.-]+"),
-        windows_publisher=require_string(windows, "publisher"),
-        windows_company=require_string(windows, "companyName"),
-        windows_registry_key=require_string(windows, "registryKey"),
-        windows_window_class=windows_window_class,
-        windows_mutex_name=require_identifier(require_string(windows, "mutexName"), "windows.mutexName", r"[A-Za-z0-9.-]+"),
+        windows_legacy_installer_app_id=legacy_installer_app_id,
+        windows_legacy_internal_names=windows_legacy_internal_names,
         linux_application_id=require_identifier(
             require_string(linux, "applicationId"), "linux.applicationId", r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+"
         ),
@@ -247,7 +248,6 @@ class TextPlan:
 
 def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p = TextPlan(source)
-    windows_registry_key_cpp = brand.windows_registry_key.replace("\\", "\\\\")
 
     old_identity = """class AppIdentity {
   static const isDev = _useDevIdentity;
@@ -268,32 +268,24 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
   static const isDev = _useDevIdentity;
 
   static const productName = '{brand.display_name}';
-  static const internalName = '{brand.internal_name}';
   static const devSuffix = 'Dev';
   static const packageId = '{brand.android_application_id}';
 
-  static const compactName = isDev ? '$internalName$devSuffix' : internalName;
+  static const compactName = isDev ? '$productName$devSuffix' : productName;
   static const displayName = isDev ? '$productName Dev' : productName;
-  static const mainExecutableName = internalName;
+  static const mainExecutableName = productName;
   static const coreExecutableName = '${{compactName}}Core';
   static const dataDirName = compactName;
   static const tunDeviceName = compactName;
-  static const windowsMutexName = '{brand.windows_mutex_name}';
 }}
 """
     p.replace("lib/common/identity.dart", old_identity, new_identity)
-    p.replace(
-        "lib/common/path.dart",
-        "return join(directory.path, '${AppIdentity.dataDirName}.lock');",
-        "return join(directory.path, system.isWindows ? '${AppIdentity.windowsMutexName}.lock' : '${AppIdentity.dataDirName}.lock');",
-    )
-    p.replace("lib/common/path.dart", "} else if (system.isWindows && AppIdentity.isDev) {", "} else if (system.isWindows) {")
 
-    p.replace("setup.dart", "static String get appName => 'MeowX';", f"static String get appName => '{brand.internal_name}';")
-    p.replace("lib/common/constant.dart", "'/tmp/MeowXSocket_", f"'/tmp/{brand.internal_name}Socket_")
+    p.replace("setup.dart", "static String get appName => 'MeowX';", f"static String get appName => '{brand.display_name}';")
+    p.replace("lib/common/constant.dart", "'/tmp/MeowXSocket_", f"'/tmp/{brand.display_name}Socket_")
     p.replace("lib/common/constant.dart", "const repository = 'mmwx-group/meowC';", f"const repository = '{brand.repository_slug}';")
-    p.replace("lib/common/constant.dart", "final mainIsolate = 'MeowXMainIsolate';", f"final mainIsolate = '{brand.internal_name}MainIsolate';")
-    p.replace("lib/common/constant.dart", "final serviceIsolate = 'MeowXServiceIsolate';", f"final serviceIsolate = '{brand.internal_name}ServiceIsolate';")
+    p.replace("lib/common/constant.dart", "final mainIsolate = 'MeowXMainIsolate';", f"final mainIsolate = '{brand.display_name}MainIsolate';")
+    p.replace("lib/common/constant.dart", "final serviceIsolate = 'MeowXServiceIsolate';", f"final serviceIsolate = '{brand.display_name}ServiceIsolate';")
     p.replace("lib/common/constant.dart", "const defaultPrimaryColor = 0xFF00897B;", f"const defaultPrimaryColor = {brand.primary_argb};")
     p.replace("lib/models/meow.dart", "@Default(0xFFB02E63) int accentColor", f"@Default({brand.primary_argb}) int accentColor")
     p.replace("lib/meowx/theme/m3.dart", "static const brandSeed = Color(0xFFB02E63);", f"static const brandSeed = Color({brand.primary_argb});")
@@ -328,77 +320,170 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace("android/app/src/main/kotlin/com/appshub/bettbox/services/BaseServiceInterface.kt", '"MeowX Service"', f'"{brand.display_name} Service"')
     p.replace("android/app/src/main/kotlin/com/appshub/bettbox/services/BettboxVpnService.kt", 'setSession("MeowX")', f'setSession("{brand.display_name}")')
 
-    p.replace("windows/CMakeLists.txt", "project(MeowX LANGUAGES CXX)", f"project({brand.internal_name} LANGUAGES CXX)")
-    p.replace("windows/CMakeLists.txt", 'set(BINARY_NAME "MeowX")', f'set(BINARY_NAME "{brand.internal_name}")')
-    for old, new, count in (
-        ("MeowXDevCore.exe", f"{brand.dev_core_name}.exe", 1),
-        ("MeowXCore.exe", f"{brand.core_name}.exe", 2),
-        ("MeowXDevHelperService.exe", f"{brand.dev_helper_name}.exe", 1),
-        ("MeowXHelperService.exe", f"{brand.helper_name}.exe", 1),
-    ):
-        p.replace("windows/CMakeLists.txt", old, new, count=count)
-    p.replace("windows/runner/main.cpp", 'L"Miaomiaowu.MeowX.Dev"', f'L"{brand.windows_aumid}.Dev"')
-    p.replace("windows/runner/main.cpp", 'L"Miaomiaowu.MeowX"', f'L"{brand.windows_aumid}"')
-    p.replace("windows/runner/main.cpp", 'L"MeowX\\\\crash_dumps"', f'L"{brand.internal_name}\\\\crash_dumps"')
-    p.replace("windows/runner/main.cpp", 'L"\\\\meowx_"', f'L"\\\\{brand.internal_name.lower()}_"')
-    p.replace("windows/runner/main.cpp", 'L"MeowX Dev"', f'L"{brand.display_name} Dev"')
-    p.replace("windows/runner/main.cpp", 'L"MeowX"', f'L"{brand.display_name}"')
-    p.replace("windows/runner/win32_window.cpp", 'L"BETTBOX_DEV_RUNNER_WIN32_WINDOW"', f'L"{brand.windows_window_class}_DEV"')
-    p.replace("windows/runner/win32_window.cpp", 'L"BETTBOX_RUNNER_WIN32_WINDOW"', f'L"{brand.windows_window_class}"')
-    p.replace("windows/runner/flutter_window.cpp", 'L"Software\\\\BettboxDev"', f'L"{windows_registry_key_cpp}Dev"')
-    p.replace("windows/runner/flutter_window.cpp", 'L"Software\\\\Bettbox"', f'L"{windows_registry_key_cpp}"')
-    p.replace("windows/runner/flutter_window.cpp", 'L"BettboxFlutterWindow"', f'L"{brand.internal_name}FlutterWindow"')
-
-    runner_rc = "windows/runner/Runner.rc"
-    p.replace(runner_rc, '#define APP_FILE_DESCRIPTION "MeowX Dev"', f'#define APP_FILE_DESCRIPTION "{brand.display_name} Dev"')
-    p.replace(runner_rc, '#define APP_INTERNAL_NAME "meowx_dev"', f'#define APP_INTERNAL_NAME "{brand.internal_name.lower()}_dev"')
-    p.replace(runner_rc, '#define APP_ORIGINAL_FILENAME "MeowX.exe"', f'#define APP_ORIGINAL_FILENAME "{brand.internal_name}.exe"', count=2)
-    p.replace(runner_rc, '#define APP_PRODUCT_NAME "MeowX Dev"', f'#define APP_PRODUCT_NAME "{brand.display_name} Dev"')
-    p.replace(runner_rc, '#define APP_FILE_DESCRIPTION "MeowX"', f'#define APP_FILE_DESCRIPTION "{brand.display_name}"')
-    p.replace(runner_rc, '#define APP_INTERNAL_NAME "meowx"', f'#define APP_INTERNAL_NAME "{brand.internal_name.lower()}"')
-    p.replace(runner_rc, '#define APP_PRODUCT_NAME "MeowX"', f'#define APP_PRODUCT_NAME "{brand.display_name}"')
-    p.replace(runner_rc, '"com.miaomiaowux"', f'"{brand.windows_company}"')
-
-
-    make_config = "windows/packaging/exe/make_config.yaml"
-    p.replace(make_config, "app_id: 3BC7304F-FAA1-476F-AD61-5D269C8B56A2", f"app_id: {brand.windows_app_id}")
-    p.replace(make_config, "app_name: MeowX\n", f"app_name: {brand.internal_name}\n")
-    p.replace(make_config, "publisher: miaomiaowu", f"publisher: {brand.windows_publisher}")
-    p.replace(make_config, "publisher_url: https://github.com/mmwx-group/meowC", f"publisher_url: {brand.repository}")
-    p.replace(make_config, "display_name: MeowX\n", f"display_name: {brand.display_name}\n")
-    p.replace(make_config, "executable_name: MeowX.exe", f"executable_name: {brand.internal_name}.exe")
-    p.replace(make_config, "output_base_file_name: MeowX.exe", f"output_base_file_name: {brand.internal_name}.exe")
-
     package_windows = "windows/packaging/exe/package_windows.dart"
     p.replace(package_windows, "'MeowX-$appVersion-windows-$desc-setup'", f"'{brand.package_name}-$appVersion-windows-$desc-setup'")
-    p.replace(package_windows, "'MeowXDevCore.exe'", f"'{brand.dev_core_name}.exe'")
-    p.replace(package_windows, "'MeowXCore.exe'", f"'{brand.core_name}.exe'")
-    p.replace(package_windows, "'MeowXDevHelperService.exe'", f"'{brand.dev_helper_name}.exe'")
-    p.replace(package_windows, "'MeowXHelperService.exe'", f"'{brand.helper_name}.exe'")
-    p.replace(package_windows, "'MeowXDevHelperService'", f"'{brand.dev_helper_name}'")
-    p.replace(package_windows, "'MeowXHelperService'", f"'{brand.helper_name}'")
-    p.replace(package_windows, "isDev ? 'MeowX Dev' : 'MeowX'", f"isDev ? '{brand.dev_internal_name}' : '{brand.internal_name}'")
-    p.replace(package_windows, "'https://github.com/mmwx-group/meowC'", f"'{brand.repository}'")
-    p.replace(package_windows, "'MeowX.exe'", f"'{brand.internal_name}.exe'")
-    p.replace(package_windows, "'INSTALL_DIR_NAME': '{autopf64}", "'INSTALL_DIR_NAME': '{autopf64}")
-    p.replace(package_windows, "${makeConfig['display_name'] ?? 'MeowX'}", "${makeConfig['app_name'] ?? 'MeowXCustom'}")
-    p.replace(package_windows, "'DISPLAY_NAME': makeConfig['display_name'] ?? 'MeowX'", f"'DISPLAY_NAME': makeConfig['display_name'] ?? '{brand.display_name}'")
+    legacy_names = brand.windows_legacy_internal_names
+    legacy_executable_names = [
+        f"{name}.exe" for name in legacy_names
+    ] + [
+        f"{name}Core.exe" for name in legacy_names
+    ] + [
+        f"{name}HelperService.exe" for name in legacy_names
+    ] + [
+        f"{name}DevCore.exe" for name in legacy_names
+    ] + [
+        f"{name}DevHelperService.exe" for name in legacy_names
+    ]
+    legacy_helper_service_names = [
+        f"{name}HelperService" for name in legacy_names
+    ] + [
+        f"{name}DevHelperService" for name in legacy_names
+    ]
+    legacy_task_names = [name for name in legacy_names] + [f"{name}Dev" for name in legacy_names]
+    legacy_user_data_paths = [
+        path
+        for name in legacy_names
+        for path in (name, f"kankankankankankan\\{name}")
+    ]
+
+    def dart_raw_list(values: list[str]) -> str:
+        return ", ".join(f"r'{value}'" for value in values)
+
+    legacy_identity_block = f"""  final legacyExecutableNames = <String>[{dart_raw_list(legacy_executable_names)}];
+  final legacyHelperServiceNames = <String>[{dart_raw_list(legacy_helper_service_names)}];
+  final legacyTaskNames = <String>[{dart_raw_list(legacy_task_names)}];
+  final legacyUserDataPaths = <String>[{dart_raw_list(legacy_user_data_paths)}];
+"""
+    legacy_task_assignments = "\n".join(
+        f"  TaskNames[{index + 1}] := '{name}';"
+        for index, name in enumerate(legacy_task_names)
+    )
+    legacy_user_data_assignments = "\n".join(
+        f"  UserDataPaths[{index + 2}] := AppDataPath + '\\{path}';"
+        for index, path in enumerate(legacy_user_data_paths)
+    )
+    p.replace(
+        package_windows,
+        "  final taskName = isDev ? 'MeowX Dev' : 'MeowX';",
+        "  final taskName = isDev ? 'MeowX Dev' : 'MeowX';\n"
+        f"{legacy_identity_block}",
+    )
+    p.replace(
+        package_windows,
+        "    'APP_ID': makeConfig['app_id'],\n",
+        f"    'APP_ID': '{brand.windows_legacy_installer_app_id}',\n",
+    )
+    p.replace(
+        package_windows,
+        "    'TASK_NAME': taskName,\n",
+        "    'TASK_NAME': taskName,\n"
+        "    'LEGACY_EXECUTABLE_NAMES': legacyExecutableNames,\n"
+        "    'LEGACY_HELPER_SERVICE_NAMES': legacyHelperServiceNames,\n"
+        "    'LEGACY_TASK_NAMES': legacyTaskNames,\n"
+        "    'LEGACY_USER_DATA_PATHS': legacyUserDataPaths,\n"
+        "    'LEGACY_INSTALL_DIR_NAME': r'" + legacy_names[0] + "',\n"
+        f"    'LEGACY_TASK_ASSIGNMENTS': r'''{legacy_task_assignments}''',\n"
+        f"    'LEGACY_USER_DATA_ASSIGNMENTS': r'''{legacy_user_data_assignments}''',\n",
+    )
 
     inno = "windows/packaging/exe/inno_setup.iss"
-    p.replace(inno, r"\\{{DISPLAY_NAME}}", r"\\{{APP_NAME}}", count=2)
-    p.replace(inno, "Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);", "Response := SuppressibleMsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL, IDNO);")
-    p.replace(inno, "Wintun/MeowX network adapters", f"Wintun/{brand.display_name} network adapters")
-    p.replace(inno, '"*MeowX*"', f'"*{brand.internal_name}*"', count=2)
-    p.replace(inno, "Software\\com.miaomiaowux.app", f"Software\\{brand.android_application_id}")
-    p.replace(inno, "Software\\com.miaomiaowux\\MeowX", brand.windows_registry_key)
-    p.replace(inno, "AppDataPath + '\\com.miaomiaowux.app'", f"AppDataPath + '\\{brand.internal_name}'")
-    p.replace(inno, "AppDataPath + '\\com.miaomiaowux\\MeowX'", f"AppDataPath + '\\{brand.windows_company}\\{brand.internal_name}'")
-    p.replace(inno, "AppDataPath + '\\com.miaomiaowux'", f"AppDataPath + '\\{brand.windows_company}'", count=2)
-
-    p.replace("services/helper/src/service/windows.rs", '"MeowXHelperService"', f'"{brand.helper_name}"')
-    p.replace("services/helper/src/service/windows.rs", '"meowx_dev_helper_error.log"', f'"{brand.internal_name.lower()}_dev_helper_error.log"')
-    p.replace("services/helper/src/service/windows.rs", '"meowx_helper_error.log"', f'"{brand.internal_name.lower()}_helper_error.log"')
-    p.replace("services/helper/src/service/hub.rs", r'r"\\.\pipe\MeowX.Helper"', f'r"{brand.pipe_name}"')
+    p.replace(
+        inno,
+        "DefaultDirName={{INSTALL_DIR_NAME}}\n",
+        "DefaultDirName={{INSTALL_DIR_NAME}}\n"
+        "UsePreviousAppDir=no\n",
+    )
+    p.replace(
+        inno,
+        "CloseApplicationsFilter={{EXECUTABLE_NAME}},{{CORE_EXECUTABLE_NAME}},{{HELPER_EXECUTABLE_NAME}}",
+        "CloseApplicationsFilter={{EXECUTABLE_NAME}},{{CORE_EXECUTABLE_NAME}},{{HELPER_EXECUTABLE_NAME}}"
+        "{% for name in LEGACY_EXECUTABLE_NAMES %},{{name}}{% endfor %}",
+    )
+    p.replace(
+        inno,
+        "  if IsProcessRunning('{{CORE_EXECUTABLE_NAME}}') then\n"
+        "    Exec('taskkill', '/f /im {{CORE_EXECUTABLE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
+        "end;",
+        "  if IsProcessRunning('{{CORE_EXECUTABLE_NAME}}') then\n"
+        "    Exec('taskkill', '/f /im {{CORE_EXECUTABLE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
+        "\n"
+        "  {% for service in LEGACY_HELPER_SERVICE_NAMES %}\n"
+        "  Exec('sc', 'stop {{service}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
+        "  Exec('sc', 'delete {{service}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
+        "  {% endfor %}\n"
+        "\n"
+        "  {% for process in LEGACY_EXECUTABLE_NAMES %}\n"
+        "  if IsProcessRunning('{{process}}') then\n"
+        "    Exec('taskkill', '/f /im {{process}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
+        "  {% endfor %}\n"
+        "end;",
+    )
+    p.replace(
+        inno,
+        "procedure RegisterHelperService;",
+        "procedure MigrateLegacyInstall;\n"
+        "var\n"
+        "  UninstallKey: String;\n"
+        "  LegacyDir: String;\n"
+        "  NewDir: String;\n"
+        "begin\n"
+        "  LegacyDir := ExpandConstant('{autopf64}\\\\{{LEGACY_INSTALL_DIR_NAME}}');\n"
+        "  UninstallKey := 'Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\{{APP_ID}}_is1';\n"
+        "  if not RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', LegacyDir) then\n"
+        "    RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', LegacyDir);\n"
+        "  NewDir := ExpandConstant('{app}');\n"
+        "  if CompareText(LegacyDir, NewDir) = 0 then\n"
+        "    Exit;\n"
+        "  if not DirExists(LegacyDir) then\n"
+        "    Exit;\n"
+        "  if DirExists(LegacyDir + '\\\\data') then\n"
+        "  begin\n"
+        "    if not DirExists(NewDir) then\n"
+        "      ForceDirectories(NewDir);\n"
+        "    if DirExists(NewDir + '\\\\data') then\n"
+        "      Exit;\n"
+        "    if not RenameFile(LegacyDir + '\\\\data', NewDir + '\\\\data') then\n"
+        "      Exit;\n"
+        "  end;\n"
+        "  DelTree(LegacyDir, True, True, True);\n"
+        "end;\n\n"
+        "procedure MigrateLegacyUserData;\n"
+        "var\n"
+        "  LegacyDataDir: String;\n"
+        "  NewDataDir: String;\n"
+        "begin\n"
+        "  LegacyDataDir := ExpandConstant('{userappdata}\\MeowXCustom');\n"
+        "  NewDataDir := ExpandConstant('{userappdata}\\com.miaomiaowux.app');\n"
+        "  if DirExists(LegacyDataDir) and not DirExists(NewDataDir) then\n"
+        "    RenameFile(LegacyDataDir, NewDataDir);\n"
+        "end;\n\n"
+        "procedure RegisterHelperService;",
+    )
+    p.replace(
+        inno,
+        "    ForceKillProcesses(False);\n  end;",
+        "    ForceKillProcesses(False);\n"
+        "    MigrateLegacyInstall;\n"
+        "    MigrateLegacyUserData;\n"
+        "  end;",
+    )
+    p.replace(
+        inno,
+        "TaskNames := ['{{TASK_NAME}}'];",
+        "SetArrayLength(TaskNames, 1{% for name in LEGACY_TASK_NAMES %} + 1{% endfor %});\n"
+        "  TaskNames[0] := '{{TASK_NAME}}';\n"
+        "  {{LEGACY_TASK_ASSIGNMENTS}}",
+    )
+    p.replace(
+        inno,
+        "  SetArrayLength(UserDataPaths, 2);\n"
+        "  UserDataPaths[0] := AppDataPath + '\\com.miaomiaowux.app';\n"
+        "  UserDataPaths[1] := AppDataPath + '\\com.miaomiaowux\\MeowX';",
+        "  SetArrayLength(UserDataPaths, 2{% for path in LEGACY_USER_DATA_PATHS %} + 1{% endfor %});\n"
+        "  UserDataPaths[0] := AppDataPath + '\\com.miaomiaowux.app';\n"
+        "  UserDataPaths[1] := AppDataPath + '\\com.miaomiaowux\\MeowX';\n"
+        "  {{LEGACY_USER_DATA_ASSIGNMENTS}}",
+    )
 
     p.replace("linux/CMakeLists.txt", 'set(BINARY_NAME "MeowX")', f'set(BINARY_NAME "{brand.linux_binary_name}")')
     p.replace("linux/CMakeLists.txt", 'set(APPLICATION_ID "com.miaomiaowux.app")', f'set(APPLICATION_ID "{brand.linux_application_id}")')
@@ -427,7 +512,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_package, "/usr/bin/meowx", f"/usr/bin/{brand.linux_binary_name}", count=3)
     p.replace(linux_package, "meowx.desktop", brand.linux_desktop_file, count=2)
     p.replace(linux_package, "meowx.png", f"{brand.linux_icon_name}.png", count=2)
-    p.replace(linux_package, "MeowXCore", brand.core_name, count=4)
+    p.replace(linux_package, "MeowXCore", brand.core_name, count=5)
     p.replace(linux_package, "Package: meowx", f"Package: {brand.linux_package_name}")
     p.replace(linux_package, "Maintainer: MeowX", f"Maintainer: {brand.display_name}")
     p.replace(linux_package, "Homepage: https://meowx.net", f"Homepage: {brand.repository}")
@@ -485,18 +570,24 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
         card = "lib/meowx/pages/me/account_card.dart"
         p.replace(
             card,
-            "  final account = ref.read(meowSettingProvider).account;\n"
+            "  final account = ref.read(meowSettingProvider).account;
+"
             "  final host = TextEditingController(text: account.host);",
             f"  const loginOrigin = {url_literal(panel_url)};",
         )
         p.replace(card, "actions.login(host: host.text,", "actions.login(host: loginOrigin,")
         p.replace(
             card,
-            "                TextField(\n"
-            "                  controller: host,\n"
-            "                  decoration: const InputDecoration(labelText: '主控地址', hintText: 'https://panel.example.com'),\n"
-            "                  keyboardType: TextInputType.url,\n"
-            "                ),\n"
+            "                TextField(
+"
+            "                  controller: host,
+"
+            "                  decoration: const InputDecoration(labelText: '主控地址', hintText: 'https://panel.example.com'),
+"
+            "                  keyboardType: TextInputType.url,
+"
+            "                ),
+"
             "                const SizedBox(height: 8),",
             "                // Sign-in uses the configured HTTPS origin.",
         )

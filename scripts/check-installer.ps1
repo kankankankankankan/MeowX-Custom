@@ -3,9 +3,19 @@
 $ErrorActionPreference = 'Stop'
 $installer = @(Get-ChildItem dist/*-setup.exe)
 if ($installer.Count -ne 1) { throw 'Expected one installer' }
-$dest = Join-Path $env:RUNNER_TEMP 'MeowXCustomSmoke'
+$dest = Join-Path $env:RUNNER_TEMP 'MeowXSmoke'
+$legacyDir = Join-Path $env:RUNNER_TEMP 'MeowXCustom'
+$legacyData = Join-Path $legacyDir 'data'
+$legacyUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CFB85AF5-3B26-57F0-928C-62171DD75D40}_is1'
+New-Item -ItemType Directory -Force $legacyData | Out-Null
+Set-Content -LiteralPath (Join-Path $legacyData 'upgrade-marker.txt') -Value 'legacy-data' -NoNewline
+New-Item -Path $legacyUninstallKey -Force | Out-Null
+New-ItemProperty -Path $legacyUninstallKey -Name InstallLocation -Value $legacyDir -PropertyType String -Force | Out-Null
 $install = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"") -Wait -PassThru
 if ($install.ExitCode) { throw "Inno install exit $($install.ExitCode)" }
+$marker = Join-Path $dest 'data/upgrade-marker.txt'
+if (!(Test-Path $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne 'legacy-data') { throw 'Legacy data migration failed' }
+if (Test-Path $legacyDir) { throw 'Legacy install directory was not removed' }
 $app = @(Get-ChildItem "$dest/*.exe" | Where-Object { $_.Name -notmatch 'Core|Helper|unins|crash' })
 if ($app.Count -ne 1) { throw "Unexpected installed application count: $($app.Count)" }
 $running = Get-Process | Where-Object { $_.Path -eq $app[0].FullName } | Select-Object -First 1
@@ -14,4 +24,5 @@ Start-Sleep -Seconds 10
 if ($running.HasExited) { throw "Application exited early: $($running.ExitCode)" }
 $running.Kill(); $running.WaitForExit()
 $remove = Start-Process (Get-ChildItem "$dest/unins*.exe")[0].FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+Remove-Item -LiteralPath $legacyUninstallKey -Recurse -Force -ErrorAction SilentlyContinue
 if ($remove.ExitCode -or (Test-Path $app[0].FullName)) { throw 'Uninstall verification failed' }
