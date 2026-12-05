@@ -7,11 +7,20 @@ $dest = Join-Path $env:RUNNER_TEMP 'MeowXSmoke'
 $legacyDir = Join-Path ${env:ProgramFiles} 'MeowXCustom'
 $legacyData = Join-Path $legacyDir 'data'
 $legacyUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CFB85AF5-3B26-57F0-928C-62171DD75D40}_is1'
+
+function Wait-ProcessWithTimeout($process, $name) {
+  if (!$process.WaitForExit(180000)) {
+    $process.Kill($true)
+    throw "$name timed out after 180 seconds"
+  }
+}
+
 New-Item -ItemType Directory -Force $legacyData | Out-Null
 Set-Content -LiteralPath (Join-Path $legacyData 'upgrade-marker.txt') -Value 'legacy-data' -NoNewline
 New-Item -Path $legacyUninstallKey -Force | Out-Null
 New-ItemProperty -Path $legacyUninstallKey -Name InstallLocation -Value $legacyDir -PropertyType String -Force | Out-Null
-$install = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"") -Wait -PassThru
+$install = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"") -PassThru
+Wait-ProcessWithTimeout $install 'Inno installation'
 if ($install.ExitCode) { throw "Inno install exit $($install.ExitCode)" }
 $marker = Join-Path $dest 'data/upgrade-marker.txt'
 if (!(Test-Path $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne 'legacy-data') { throw 'Legacy data migration failed' }
@@ -23,6 +32,7 @@ if (!$running) { $running = Start-Process $app[0].FullName -PassThru }
 Start-Sleep -Seconds 10
 if ($running.HasExited) { throw "Application exited early: $($running.ExitCode)" }
 $running.Kill(); $running.WaitForExit()
-$remove = Start-Process (Get-ChildItem "$dest/unins*.exe")[0].FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+$remove = Start-Process (Get-ChildItem "$dest/unins*.exe")[0].FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+Wait-ProcessWithTimeout $remove 'Inno uninstall'
 Remove-Item -LiteralPath $legacyUninstallKey -Recurse -Force -ErrorAction SilentlyContinue
 if ($remove.ExitCode -or (Test-Path $app[0].FullName)) { throw 'Uninstall verification failed' }
