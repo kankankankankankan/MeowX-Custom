@@ -2,86 +2,100 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.38",
-      "build": "38",
-      "releasedAt": "2026-12-06T08:11:08Z",
+      "version": "1.0.40",
+      "build": "40",
+      "releasedAt": "2026-12-06T15:49:32Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.38-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-android-arm64-v8a.apk",
-          "size": 68754737,
-          "sha256": "71726c7a7a3abeb27813b7ecac8a19a50c3ffd51695af3cf1dd3c40f056fba70"
+          "name": "MeowX-1.0.40-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-android-arm64-v8a.apk",
+          "size": 68870876,
+          "sha256": "e272d224cf6dcd3f8746d46b51517725c8f6e8e8c9c2699ef4c16d06cc207bac"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.38-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-android-universal.apk",
-          "size": 151390718,
-          "sha256": "49f1cf8f1bf4bfa191d466ca2017c321d82d6821a37e8bd0706fd3912b160248"
+          "name": "MeowX-1.0.40-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-android-universal.apk",
+          "size": 151738955,
+          "sha256": "1f82ec31b8d3c4c60c297465a3dd6f9ccb2702e8518cbbe2ed811d42bdc28397"
         }
       ]
     },
     "linux": {
-      "version": "1.0.38",
-      "build": "38",
-      "releasedAt": "2026-12-06T08:11:08Z",
+      "version": "1.0.40",
+      "build": "40",
+      "releasedAt": "2026-12-06T15:49:32Z",
       "files": [
         {
           "kind": "appimage",
           "arch": "amd64",
-          "name": "MeowX-1.0.38-linux-amd64.AppImage",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-amd64.AppImage",
-          "size": 59161080,
-          "sha256": "819898aca89af299abb38260b65fe5b63dd714625a9bd2cd74b5f06b4ef7241f"
+          "name": "MeowX-1.0.40-linux-amd64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-linux-amd64.AppImage",
+          "size": 59255288,
+          "sha256": "22f01bdbb268157264521e2be34b825b36159018abcef5268f6e1046af0ec525"
         },
         {
           "kind": "deb",
           "arch": "amd64",
-          "name": "MeowX-1.0.38-linux-amd64.deb",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-amd64.deb",
-          "size": 48014892,
-          "sha256": "ebe6494873b23e75cafcd76d60810fe26dedd43193b6ad62e9435e7d947526b3"
+          "name": "MeowX-1.0.40-linux-amd64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-linux-amd64.deb",
+          "size": 48100896,
+          "sha256": "593af354e87d0c6ac966d039fef891dafdcd29e46360e43831ac7c2986fce59c"
         },
         {
           "kind": "appimage",
           "arch": "arm64",
-          "name": "MeowX-1.0.38-linux-arm64.AppImage",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-arm64.AppImage",
-          "size": 56392200,
-          "sha256": "f4930c303f95abdaa8c83a5302a6a52b4bb4feb17b7a9bd65733b9b42e662125"
+          "name": "MeowX-1.0.40-linux-arm64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-linux-arm64.AppImage",
+          "size": 56498696,
+          "sha256": "a2a0782e251ac06413901156c759eb5bc6ca0ba6f57fbf06de48fb6704909f19"
         },
         {
           "kind": "deb",
           "arch": "arm64",
-          "name": "MeowX-1.0.38-linux-arm64.deb",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-arm64.deb",
-          "size": 44562428,
-          "sha256": "87a7ca1e8330a0fab49ef6fa9a340e30a9877846d1a4db4e695eda0155696b00"
+          "name": "MeowX-1.0.40-linux-arm64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-linux-arm64.deb",
+          "size": 44633724,
+          "sha256": "6a8e0656c5d57d1598e0447eeeaadae2fb7ad47cd2be45cb8818e46abf99839e"
         }
       ]
     },
     "windows": {
-      "version": "1.0.38",
-      "build": "38",
-      "releasedAt": "2026-12-06T08:11:08Z",
+      "version": "1.0.40",
+      "build": "40",
+      "releasedAt": "2026-12-06T15:49:32Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.38-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-windows-amd64-setup.exe",
-          "size": 51306683,
-          "sha256": "6ebe416bcfa601405992042d8e876a3e80af1e0471c8ab77dc7831aff4f821cf"
+          "name": "MeowX-1.0.40-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.40-beta/MeowX-1.0.40-windows-amd64-setup.exe",
+          "size": 51382857,
+          "sha256": "10cef8f4d1783ba00f098255c937904ccf217c30c0fc0bc5455d0a93a84a27aa"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-06T08:11:08Z",
+  "updatedAt": "2026-12-06T15:49:32Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.40",
+      "items": [
+        "上游 MeowX 从 v0.6.6 更新到 v0.6.7。",
+        "上游 · Linux 冒烟测试：窗口顶上加了窗口栏后免责声明下移 20px，「同意」的点击坐标跟着改（0.6.6 amd64 因此点空、深链转发判失败）",
+        "上游 · 🛠️ fix: 自动上报主控客户端 IP 白名单 (#1982)",
+        "上游 · ✨ feat: 适配手机与桌面端跨订阅链式代理",
+        "上游 · 🛠️ fix: Windows Mihomo 页面标题与窗口按钮同行",
+        "上游 · 🔖 release: Mihomo 内核版 0.6.7+59",
+        "上游 · 🧪 test: 稳定定时上报用例并更新链式代理测试",
+        "上游 · 🧪 test: 在检查挂起计时器前清理白名单定时任务",
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
     {
       "version": "1.0.38",
       "items": [
