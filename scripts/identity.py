@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""[INPUT]: reads config/branding.json and an untouched locked MeowX source tree.
+"""[INPUT]: reads branding configuration, a source tree and its verified upstream version.
 [OUTPUT]: applies platform identities and adapts Windows and Linux packaging.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -7,12 +7,13 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -464,12 +465,7 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace(linux_smoke, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=4)
     p.replace(linux_smoke, "MeowXCore", brand.core_name, count=2)
     p.replace(linux_smoke, "-name MeowX", f"-name {brand.linux_binary_name}")
-    # The GTK title bar and disclaimer layout put Agree at y=547 on the Xvfb screen.
-    p.replace(
-        linux_smoke,
-        "  # 「同意」按钮：1440×900 的屏上窗口居中、对话框在正中，按钮在中心右下 (+121, +77)",
-        "  # Click the center of Agree on the 1440x900 Xvfb screen.",
-    )
+    # Upstream versions that already use y=547 keep their corrected coordinates.
     p.replace(linux_smoke, "xdotool mousemove 841 527 click 1", "xdotool mousemove 841 547 click 1", count=2)
 
     for relative in (
@@ -585,14 +581,18 @@ def apply(source: Path, brand: Brand) -> tuple[list[str], int]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] in {"-h", "--help"}:
-        print("Usage: python scripts/identity.py <source>", file=sys.stderr if len(argv) != 2 else sys.stdout)
-        return 2 if len(argv) != 2 else 0
+    parser = argparse.ArgumentParser(description="Apply MeowX branding to a verified upstream source tree")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--source-version", help="Upstream version verified by the preparation stage")
+    args = parser.parse_args(argv[1:])
     try:
-        source = Path(argv[1]).expanduser().resolve(strict=True)
+        source = args.source.expanduser().resolve(strict=True)
         if not source.is_dir():
             raise IdentityError(f"source is not a directory: {source}")
         brand = load_brand()
+        if args.source_version is not None:
+            version = require_identifier(args.source_version, "source version", r"\d+\.\d+\.\d+")
+            brand = replace(brand, source_version=version)
         changed, checked = apply(source, brand)
     except (IdentityError, OSError) as exc:
         print(f"identity: {exc}", file=sys.stderr)

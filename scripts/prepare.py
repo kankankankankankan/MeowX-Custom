@@ -1,6 +1,7 @@
 """Prepare the source shared by the compiler and the release archive.
-[INPUT] Resolved build.json, pinned upstream Git checkout and branding recipe.
+[INPUT] Resolved build.json, verified upstream Git checkout and branding recipe.
 [OUTPUT] An auditable source tree. [POS] Runs before any compiler or signing step.
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import hashlib
 import json
@@ -40,13 +41,16 @@ def main():
     if not match:
         raise ValueError('Unknown upstream version format')
     build['upstreamVersion'] = match[1]
+    selected_version = build['ref'].removeprefix('v')
+    if re.fullmatch(r'\d+\.\d+\.\d+', selected_version) and selected_version != match[1]:
+        raise ValueError('Upstream tag and source version differ')
     for patch in sorted(Path('patches').glob('*.patch')):
         run('git','-C',src,'apply','--check',patch.resolve())
         run('git','-C',src,'apply',patch.resolve())
-    run(sys.executable,'scripts/identity.py',src)
+    run(sys.executable,'scripts/identity.py',src,'--source-version',build['upstreamVersion'])
     run(sys.executable,'scripts/linux.py',src)
     run(sys.executable,'scripts/assets.py',src)
-    run(sys.executable,'scripts/updates.py',src,build['channel'])
+    run(sys.executable,'scripts/updates.py',src,build['channel'],'--source-version',build['upstreamVersion'])
     pubspec.write_text(re.sub(pattern,f"version: {build['version']}+{build['build']}",pubspec.read_text(),count=1))
     run('git','-C',core,'diff','--exit-code','HEAD')
     font_url = 'https://raw.githubusercontent.com/openharmony/utils_system_resources/4d96c1c7158103732b687e9ea47f4454f6df3ea4/fonts/HarmonyOS_Sans_SC_Regular.ttf'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""[INPUT]: depends on an untouched MeowX source tree and config/branding.json.
+"""[INPUT]: depends on a MeowX source tree, its verified upstream version and config/branding.json.
 [OUTPUT]: binds the updater to the configured CDN, decodes its manifest and displays versioned release notes.
 [POS]: build-time source adapter for the MeowX-Custom release pipeline.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -167,7 +167,7 @@ def _write_if_changed(path: Path, content: str) -> bool:
 def _replace_once(text: str, pattern: str, replacement: str, label: str) -> str:
     updated, count = re.subn(pattern, lambda _: replacement, text, count=1, flags=re.MULTILINE)
     if count != 1:
-        raise AdaptationError(f"could not locate {label} in upstream v{EXPECTED_UPSTREAM_VERSION}")
+        raise AdaptationError(f"could not locate {label} in upstream source")
     return updated
 
 
@@ -175,7 +175,7 @@ def _replace_region(text: str, start: str, end: str, replacement: str, label: st
     start_at = text.find(start)
     end_at = text.find(end, start_at + len(start)) if start_at >= 0 else -1
     if start_at < 0 or end_at < 0:
-        raise AdaptationError(f"could not locate {label} in upstream v{EXPECTED_UPSTREAM_VERSION}")
+        raise AdaptationError(f"could not locate {label} in upstream source")
     return text[:start_at] + replacement.rstrip() + "\n\n" + text[end_at:]
 
 
@@ -183,14 +183,16 @@ def _dart_string(value: str) -> str:
     return value.replace("\\", "\\\\").replace("'", "\\'").replace("$", "\\$")
 
 
-def _check_source(source: Path) -> None:
+def _check_source(source: Path, source_version: str = EXPECTED_UPSTREAM_VERSION) -> None:
+    if re.fullmatch(r"\d+\.\d+\.\d+", source_version) is None:
+        raise AdaptationError("expected source version must be a semantic version")
     if not source.is_dir():
         raise AdaptationError(f"SOURCE is not a directory: {source}")
     pubspec = _read(source / "pubspec.yaml")
     match = re.search(r"^version:\s*([^+\s]+)", pubspec, re.MULTILINE)
     found = match.group(1) if match else "unknown"
-    if found != EXPECTED_UPSTREAM_VERSION:
-        raise AdaptationError(f"expected upstream v{EXPECTED_UPSTREAM_VERSION}, found {found}")
+    if found != source_version:
+        raise AdaptationError(f"expected upstream v{source_version}, found {found}")
 
 
 def _adapt_constants(source: Path, branding: Branding, channel: str) -> bool:
@@ -321,7 +323,7 @@ def _adapt_strict_client(source: Path) -> bool:
     function_at = text.find("Dio strictUpdateDio() {")
     if function_at < 0:
         raise AdaptationError(
-            f"could not locate strictUpdateDio in upstream v{EXPECTED_UPSTREAM_VERSION}"
+            "could not locate strictUpdateDio in upstream source"
         )
     text = text[:function_at] + function
     return _write_if_changed(path, text)
@@ -560,8 +562,10 @@ def _adapt_update_tests(source: Path, branding: Branding, channel: str) -> int:
     return changed
 
 
-def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
-    _check_source(source)
+def adapt(
+    source: Path, channel: str, branding: Branding, *, source_version: str = EXPECTED_UPSTREAM_VERSION
+) -> list[str]:
+    _check_source(source, source_version)
     changed: list[str] = []
     if _adapt_constants(source, branding, channel):
         changed.append("lib/common/constant.dart")
@@ -579,14 +583,16 @@ def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description=f"Adapt MeowX v{EXPECTED_UPSTREAM_VERSION} updater for MeowX-Custom"
+        description="Adapt the MeowX updater for MeowX-Custom"
     )
     parser.add_argument("source", type=Path, metavar="SOURCE")
     parser.add_argument("channel", choices=CHANNELS, metavar="CHANNEL")
+    parser.add_argument("--source-version", default=EXPECTED_UPSTREAM_VERSION,
+                        help="Upstream version verified by the preparation stage")
     args = parser.parse_args()
     try:
         branding = load_branding()
-        changed = adapt(args.source.resolve(), args.channel, branding)
+        changed = adapt(args.source.resolve(), args.channel, branding, source_version=args.source_version)
     except (AdaptationError, OSError) as exc:
         parser.error(str(exc))
     result = ", ".join(changed) if changed else "already adapted"

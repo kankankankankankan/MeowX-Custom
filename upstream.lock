@@ -1,7 +1,7 @@
 {
-  "tag": "v0.6.6",
-  "sha": "a01633a9c1a3941bc0366d642891b3149dca37aa",
-  "core": "0767a7752f1d08e9590f248a98577f03a5e62551",
+  "tag": "v0.6.7",
+  "sha": "c03acde4926f04641da17023c802a932d6124768",
+  "core": "b1a73a2bff8f202e7db27644ee20ca691b9c8107",
   "contracts": {
     ".github/workflows/build.yaml": "f743ea577be9a394ad1e4f1ce3e71ad7375ee6aae4d3e6bfff92963fa48e5eee",
     ".github/workflows/ci.yaml": "2d2db1e9d13aaca33521a858a0f0799e17010876e6341b99da0b42f511a0ff05",

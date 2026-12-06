@@ -11,4 +11,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - run: python3 scripts/validate.py
+      - run: |
+          python3 scripts/validate.py
+          python3 scripts/test_upstream_tracking.py
