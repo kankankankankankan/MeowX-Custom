@@ -2,6 +2,7 @@
 """[INPUT]: depends on an untouched MeowX source tree and config/branding.json.
 [OUTPUT]: binds the updater to the configured CDN, decodes its manifest and displays versioned release notes.
 [POS]: build-time source adapter for the MeowX-Custom release pipeline.
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 
 from __future__ import annotations
@@ -400,6 +401,114 @@ def _adapt_release_notes(source: Path) -> list[str]:
     return changed
 
 
+def _adapt_windows_setup(source: Path) -> list[str]:
+    relative = "lib/meowx/update/windows_updater.dart"
+    path = source / relative
+    text = _read(path)
+    block = r"""/// 安装版更新等待客户端退出，指定安装目录并保留安装失败日志。
+String buildSetupUpdaterScript({
+  required int pid,
+  required String installerPath,
+  required String exePath,
+}) {
+  final appDir = p.windows.dirname(exePath);
+  final targetDir = p.windows.basename(appDir).toLowerCase() == 'meowxcustom'
+      ? p.windows.join(p.windows.dirname(appDir), 'MeowX')
+      : appDir;
+  final targetExe = p.windows.join(targetDir, '${AppIdentity.mainExecutableName}.exe');
+  return '''
+${_scriptHead('MeowX 安装版更新脚本：由 App 生成，跑完自删')}\$AppPid = $pid
+\$Installer = ${_ps(installerPath)}
+\$Exe = ${_ps(exePath)}
+\$AppDir = ${_ps(targetDir)}
+\$NewExe = ${_ps(targetExe)}
+\$Log = Join-Path \$Work 'update.log'
+\$SetupLog = Join-Path \$Work 'installer.log'
+
+$_waitAppExitFunction
+$_abortIfAppRunning
+\$code = -1
+try {
+  \$arguments = @('/SILENT', '/SP-', '/NORESTART', '/CLOSEAPPLICATIONS', ('/DIR="' + \$AppDir + '"'), ('/LOG="' + \$SetupLog + '"'))
+  \$proc = Start-Process -FilePath \$Installer -ArgumentList \$arguments -Wait -PassThru -ErrorAction Stop
+  if (\$null -ne \$proc.ExitCode) { \$code = \$proc.ExitCode }
+} catch {
+  Add-Content -LiteralPath \$Log -Value ('installer failed: ' + \$_)
+}
+if (\$code -eq 0) {
+  try {
+    if (-not (Test-Path -LiteralPath \$NewExe -PathType Leaf)) { throw 'installed executable is missing' }
+    Start-Process -FilePath \$NewExe -WorkingDirectory \$AppDir -ErrorAction Stop
+  } catch {
+    \$code = -2
+    Add-Content -LiteralPath \$Log -Value ('restart failed: ' + \$_)
+  }
+} elseif (Test-Path -LiteralPath \$Exe -PathType Leaf) {
+  try {
+    Start-Process -FilePath \$Exe -WorkingDirectory (Split-Path -Parent \$Exe) -ErrorAction Stop
+  } catch {
+    Add-Content -LiteralPath \$Log -Value ('previous application restart failed: ' + \$_)
+  }
+}
+if (\$code -eq 0) {
+  Remove-Item -LiteralPath \$Work -Recurse -Force -ErrorAction SilentlyContinue
+} else {
+  Add-Content -LiteralPath \$Log -Value ('installer exit code: ' + \$code)
+  Add-Type -AssemblyName System.Windows.Forms
+  [System.Windows.Forms.MessageBox]::Show(('MeowX 更新未完成（代码 ' + \$code + '），安装包和日志已保留。详情见 ' + \$SetupLog), 'MeowX', 'OK', 'Warning') | Out-Null
+}
+exit 0
+''';
+}
+"""
+    text = _replace_region(text, "/// 安装版更新", "/// Windows PowerShell", block, "Windows setup updater")
+    changed = [relative] if _write_if_changed(path, text) else []
+    test_relative = "test/meowx/update/windows_updater_test.dart"
+    test_path = source / test_relative
+    tests = _read(test_path)
+    test_block = r"""    test('安装版更新指定目录、保留安装日志并按安装结果重启', () {
+      final script = buildSetupUpdaterScript(
+        pid: 4242,
+        installerPath: r"C:\Users\O'Neil 小明\Temp\setup.exe",
+        exePath: r"D:\Apps\Meow's X\MeowX.exe",
+      );
+      expect(script, contains(r"$AppDir = 'D:\Apps\Meow''s X'"));
+      expect(script, contains(r"$NewExe = 'D:\Apps\Meow''s X\MeowX.exe'"));
+      expect(script, contains('/DIR="'));
+      expect(script, contains('/LOG="'));
+      expect(script, contains("Join-Path \$Work 'installer.log'"));
+      expect(script.indexOf('$_abortIfRunning'), lessThan(script.indexOf('Start-Process -FilePath \$Installer')));
+      expect(script, contains('Test-Path -LiteralPath \$NewExe -PathType Leaf'));
+      expect(script, contains('Start-Process -FilePath \$NewExe'));
+      expect(script, isNot(contains('已按原版本启动')));
+      final legacy = buildSetupUpdaterScript(pid: 1, installerPath: r'C:\Temp\setup.exe', exePath: r'D:\Apps\MeowXCustom\MeowXCustom.exe');
+      expect(legacy, contains(r"$AppDir = 'D:\Apps\MeowX'"));
+      expect(legacy, contains(r"$NewExe = 'D:\Apps\MeowX\MeowX.exe'"));
+    });
+
+    test('导出安装版更新脚本供 Windows 安装回归执行', () async {
+      final input = jsonDecode(await File(Platform.environment['MEOWX_SETUP_SMOKE_INPUT']!).readAsString()) as Map<String, dynamic>;
+      final script = buildSetupUpdaterScript(
+        pid: input['pid'] as int,
+        installerPath: input['installer'] as String,
+        exePath: input['exe'] as String,
+      );
+      await File(input['script'] as String).writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(script)]);
+    }, skip: !Platform.isWindows || !Platform.environment.containsKey('MEOWX_SETUP_SMOKE_INPUT'));
+
+"""
+    start = tests.find("    test('安装版脚本内容精确匹配")
+    if start < 0:
+        start = tests.find("    test('安装版更新指定目录")
+    if start < 0:
+        raise AdaptationError("could not locate Windows setup script regression tests")
+    end = tests.index("    test('PowerShell 用 SystemRoot", start)
+    tests = tests[:start] + test_block + tests[end:]
+    if _write_if_changed(test_path, tests):
+        changed.append(test_relative)
+    return changed
+
+
 def _adapt_update_tests(source: Path, branding: Branding, channel: str) -> int:
     test_dir = source / "test" / "meowx" / "update"
     if not test_dir.is_dir():
@@ -461,6 +570,7 @@ def adapt(source: Path, channel: str, branding: Branding) -> list[str]:
     if _adapt_strict_client(source):
         changed.append("lib/meowx/update/update_http.dart")
     changed.extend(_adapt_release_notes(source))
+    changed.extend(_adapt_windows_setup(source))
     test_count = _adapt_update_tests(source, branding, channel)
     if test_count:
         changed.append(f"test/meowx/update ({test_count} files)")

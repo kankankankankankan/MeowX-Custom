@@ -1,4 +1,4 @@
-# [INPUT] Inno installer. [OUTPUT] Verified installation, startup and silent uninstall with user data retained.
+# [INPUT] Inno installer and generated client updater. [OUTPUT] Migration, repeated upgrade, failed-copy retention and uninstall checks.
 # [POS] Windows runner.
 # [PROTOCOL] Update this header on change, then check AGENTS.md
 $ErrorActionPreference = 'Stop'
@@ -9,6 +9,7 @@ $legacyDir = Join-Path ${env:ProgramFiles} 'MeowXCustom'
 $legacyDir32 = Join-Path ${env:ProgramFiles(x86)} 'MeowXCustom'
 $legacyData = Join-Path $legacyDir 'data'
 $legacyUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CFB85AF5-3B26-57F0-928C-62171DD75D40}_is1'
+$currentUninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CFB85AF5-3B26-57F0-928C-62171DD75D40_is1'
 $legacyUserData = Join-Path $env:APPDATA 'MeowXCustom'
 $legacyNestedUserData = Join-Path (Join-Path $env:APPDATA 'kankankankankankan') 'MeowXCustom'
 $retiredUserData = Join-Path $env:APPDATA 'com.miaomiaowux.app'
@@ -24,6 +25,8 @@ $legacyRegistryKeys = @(
   'HKCU:\Software\com.miaomiaowux\MeowX'
 )
 $legacyTaskNames = @('MeowX Custom','MeowX Custom Dev','MeowXCustom','MeowXCustomDev')
+$logs = Join-Path $PWD 'smoke'
+New-Item -ItemType Directory -Force $logs | Out-Null
 
 function Wait-ProcessWithTimeout($process, $name) {
   if (!$process.WaitForExit(180000)) {
@@ -70,7 +73,7 @@ foreach ($taskName in $legacyTaskNames) {
 }
 New-Item -Path $legacyUninstallKey -Force | Out-Null
 New-ItemProperty -Path $legacyUninstallKey -Name InstallLocation -Value $legacyDir -PropertyType String -Force | Out-Null
-$install = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"") -PassThru
+$install = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"","/LOG=`"$logs/initial-install.log`"") -PassThru
 Wait-ProcessWithTimeout $install 'Inno installation'
 if ($install.ExitCode) { throw "Inno install exit $($install.ExitCode)" }
 $marker = Join-Path $dest 'data/upgrade-marker.txt'
@@ -106,7 +109,70 @@ if (!$running) { $running = Start-Process $app[0].FullName -PassThru }
 Start-Sleep -Seconds 10
 if ($running.HasExited) { throw "Application exited early: $($running.ExitCode)" }
 Write-Host 'Windows application startup verified.'
-$running.Kill(); $running.WaitForExit()
+
+$registeredDir = (Get-ItemProperty -LiteralPath $currentUninstallKey).InstallLocation
+if ($registeredDir.TrimEnd('\') -ne $dest) { throw "Unexpected registered install directory: $registeredDir" }
+New-ItemProperty -LiteralPath $currentUninstallKey -Name InstallLocation -Value ($dest + '\') -PropertyType String -Force | Out-Null
+$onlineWork = Join-Path $env:RUNNER_TEMP 'MeowX online 中文'
+New-Item -ItemType Directory -Force $onlineWork | Out-Null
+$updateScript = Join-Path $onlineWork 'update.ps1'
+$env:MEOWX_SETUP_SMOKE_INPUT = Join-Path $env:RUNNER_TEMP 'meowx-setup-smoke.json'
+@{
+  pid = $running.Id
+  installer = $installer[0].FullName
+  exe = $app[0].FullName
+  script = $updateScript
+} | ConvertTo-Json | Set-Content -LiteralPath $env:MEOWX_SETUP_SMOKE_INPUT -Encoding utf8
+flutter test test/meowx/update/windows_updater_test.dart --plain-name '导出安装版更新脚本供 Windows 安装回归执行' --reporter expanded
+if ($LASTEXITCODE) { throw 'Could not generate the client setup updater script' }
+Remove-Item Env:\MEOWX_SETUP_SMOKE_INPUT
+$powerShell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+$update = Start-Process $powerShell -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$updateScript`"") -PassThru
+for ($attempt = 0; $attempt -lt 80 -and !(Test-Path (Join-Path $onlineWork 'started')); $attempt++) {
+  Start-Sleep -Milliseconds 250
+}
+if (!(Test-Path (Join-Path $onlineWork 'started'))) { throw 'Client setup updater did not start' }
+if (!$running.HasExited) { $running.Kill(); $running.WaitForExit() }
+try {
+  Wait-ProcessWithTimeout $update 'Client online update'
+  if ($update.ExitCode) { throw "Client updater exit $($update.ExitCode)" }
+  if (Test-Path $onlineWork) { throw 'Client updater retained its work directory after the update' }
+} finally {
+  Get-ChildItem -LiteralPath $onlineWork -Filter '*.log' -ErrorAction SilentlyContinue |
+    Copy-Item -Destination $logs
+}
+Start-Sleep -Seconds 5
+$restarted = Get-Process | Where-Object { $_.Path -eq $app[0].FullName } | Select-Object -First 1
+if (!$restarted) { throw 'Client updater did not restart the installed application' }
+if (!(Test-Path $marker)) { throw 'In-place upgrade removed migrated data' }
+Write-Host 'Real client online update with trailing-slash InstallLocation verified.'
+
+Stop-InstalledProcesses
+$previousHash = (Get-FileHash -LiteralPath $app[0].FullName -Algorithm SHA256).Hash
+New-Item -ItemType Directory -Force $legacyUserData | Out-Null
+$lockedConfig = Join-Path $legacyUserData 'locked-config.bin'
+Set-Content -LiteralPath $lockedConfig -Value 'preserve-on-failed-migration' -NoNewline
+$lock = [IO.File]::Open($lockedConfig, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+try {
+  $failed = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=`"$logs/failed-migration.log`"") -PassThru
+  Wait-ProcessWithTimeout $failed 'Blocked migration'
+  if ($failed.ExitCode -eq 0) { throw 'Locked migration unexpectedly succeeded' }
+  if (!(Test-Path $app[0].FullName)) { throw 'Failed migration deleted the installed application' }
+  if ((Get-FileHash -LiteralPath $app[0].FullName -Algorithm SHA256).Hash -ne $previousHash) {
+    throw 'Failed migration changed the installed application'
+  }
+  if (!(Test-Path $lockedConfig)) { throw 'Failed migration deleted its source data' }
+  if (!(Test-Path $marker)) { throw 'Failed migration deleted existing data' }
+} finally {
+  $lock.Dispose()
+}
+$retry = Start-Process $installer[0].FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=`"$logs/retry-install.log`"") -PassThru
+Wait-ProcessWithTimeout $retry 'Migration retry'
+if ($retry.ExitCode) { throw "Migration retry exit $($retry.ExitCode)" }
+if (!(Test-Path (Join-Path $currentUserData 'locked-config.bin'))) { throw 'Migration retry lost the configuration' }
+if (Test-Path $legacyUserData) { throw 'Successful retry retained the legacy data directory' }
+if (!(Test-Path $app[0].FullName)) { throw 'Repeated installation removed the application' }
+Write-Host 'Failed migration preserved the application and data, and retry succeeded.'
 Stop-InstalledProcesses
 $userData = $currentUserData
 $uninstallMarker = Join-Path $userData 'uninstall-marker.txt'

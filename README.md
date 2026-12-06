@@ -26,7 +26,7 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 配置与更新
 
-`displayName`、`brandName` 和发布包文件名统一为 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器使用旧版 AppId 维持升级关系，并同时识别旧版与上游历史 AppId 的 32 位、64 位注册表视图。安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录、`%APPDATA%\MeowXCustom`、`%APPDATA%\kankankankankankan\MeowXCustom` 和 `%LOCALAPPDATA%\MeowXCustom`，统一写入当前数据目录，再清理旧计划任务和注册表键。迁移复制或旧目录删除失败时中止安装并显示错误，避免留下半迁移状态。Android applicationId 继续使用 `com.kankankankankankan.meowxcustom`，用于覆盖升级已安装的旧 APK。Linux 使用 `meowx` 标识，Deb 包声明替换旧的 `meowx-custom` 包。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+`displayName`、`brandName` 和发布包文件名统一为 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器使用旧版 AppId 维持升级关系，并同时识别旧版与上游历史 AppId 的 32 位、64 位注册表视图。安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录、`%APPDATA%\MeowXCustom`、`%APPDATA%\kankankankankankan\MeowXCustom` 和 `%LOCALAPPDATA%\MeowXCustom`，统一写入当前数据目录，再清理旧计划任务和注册表键。迁移先复制数据，复制失败时保留原程序和源数据并中止安装。安装成功后再清理旧目录，清理失败时记录日志并保留占用文件。Android applicationId 继续使用 `com.kankankankankankan.meowxcustom`，用于覆盖升级已安装的旧 APK。Linux 使用 `meowx` 标识，Deb 包声明替换旧的 `meowx-custom` 包。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
 
 `panel.defaultUrl` 可设为客户端专用 HTTPS 入口。配置后，「我的」登录表单只显示账号和密码，由主控决定是否要求二步验证。留空时显示主控地址输入框。生产入口需通过主控签名证书的域名校验，并转发认证、头像和订阅请求。将真实面板地址保存在反代服务端配置中。签名证书、头像和订阅返回的地址均使用客户端入口。
 
@@ -46,4 +46,4 @@ Actions 每日 UTC 19:23 检查稳定 tag，并响应构建输入的变更。需
 
 Linux AMD64、ARM64 使用 DEB 和 AppImage。DEB 安装时给 root 所有的核心授予 `cap_net_admin,cap_net_raw`，供 TUN 使用。AppImage 适合系统代理模式。Android 提供 ARM64 和通用 APK。Windows 上游发布工作流仅验证 AMD64。
 
-Windows 安装器在静默卸载时保留用户数据。交互卸载仍询问是否删除。Linux 冒烟测试在 1440×900 的 Xvfb 屏幕上点击免责声明，随后验证运行中和冷启动的深链。测试的点击位置随对话框布局变更同步调整。
+Windows 安装器在静默卸载时保留用户数据。交互卸载仍询问是否删除。安装器统一目录末尾分隔符后比较路径，迁移时先复制数据，安装成功后才清理旧文件。复制失败时保留原程序及源数据。旧文件被占用而清理失败时写入日志。现有自定义安装目录继续使用，`MeowXCustom` 目录迁移到同级 `MeowX`。在线更新显式传入安装目录与 `installer.log` 路径，安装成功后启动目标程序。失败时保留安装包和日志。Windows 冒烟测试执行客户端生成的更新脚本，验证真实注册表路径末尾带 `\` 的连续覆盖升级，再验证文件占用导致迁移失败时保留原程序和数据，以及解除占用后的重试。Linux 冒烟测试在 1440×900 的 Xvfb 屏幕上点击免责声明，随后验证运行中和冷启动的深链。测试的点击位置随对话框布局变更同步调整。
