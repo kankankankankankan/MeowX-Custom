@@ -2,86 +2,92 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.37",
-      "build": "37",
-      "releasedAt": "2026-12-06T07:53:11Z",
+      "version": "1.0.38",
+      "build": "38",
+      "releasedAt": "2026-12-06T08:11:08Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.37-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-android-arm64-v8a.apk",
-          "size": 68754070,
-          "sha256": "390b2992fe1509b27de04cf952eaa367a823fc20fd5a35b79fcb7f9fb745b0bc"
+          "name": "MeowX-1.0.38-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-android-arm64-v8a.apk",
+          "size": 68754737,
+          "sha256": "71726c7a7a3abeb27813b7ecac8a19a50c3ffd51695af3cf1dd3c40f056fba70"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.37-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-android-universal.apk",
-          "size": 151389132,
-          "sha256": "f43e9f0fc49c0e81c8d2c9d20308d6b6404283ed8141d5a273b60df74443de29"
+          "name": "MeowX-1.0.38-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-android-universal.apk",
+          "size": 151390718,
+          "sha256": "49f1cf8f1bf4bfa191d466ca2017c321d82d6821a37e8bd0706fd3912b160248"
         }
       ]
     },
     "linux": {
-      "version": "1.0.37",
-      "build": "37",
-      "releasedAt": "2026-12-06T07:53:11Z",
+      "version": "1.0.38",
+      "build": "38",
+      "releasedAt": "2026-12-06T08:11:08Z",
       "files": [
         {
           "kind": "appimage",
           "arch": "amd64",
-          "name": "MeowX-1.0.37-linux-amd64.AppImage",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-linux-amd64.AppImage",
-          "size": 59165176,
-          "sha256": "eb5325bf8ac3239ae7c25ce491bd995f359adb74f63787cbfee744dc30bc2df3"
+          "name": "MeowX-1.0.38-linux-amd64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-amd64.AppImage",
+          "size": 59161080,
+          "sha256": "819898aca89af299abb38260b65fe5b63dd714625a9bd2cd74b5f06b4ef7241f"
         },
         {
           "kind": "deb",
           "arch": "amd64",
-          "name": "MeowX-1.0.37-linux-amd64.deb",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-linux-amd64.deb",
-          "size": 48017140,
-          "sha256": "aa1687004b9245d524177d36cdc74c912c923612f963c20531bc9e731c919f68"
+          "name": "MeowX-1.0.38-linux-amd64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-amd64.deb",
+          "size": 48014892,
+          "sha256": "ebe6494873b23e75cafcd76d60810fe26dedd43193b6ad62e9435e7d947526b3"
         },
         {
           "kind": "appimage",
           "arch": "arm64",
-          "name": "MeowX-1.0.37-linux-arm64.AppImage",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-linux-arm64.AppImage",
+          "name": "MeowX-1.0.38-linux-arm64.AppImage",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-arm64.AppImage",
           "size": 56392200,
-          "sha256": "fbb6b58830a3f7d6b0a639e199d9f895e350b9e1cce25e762866eace9362160f"
+          "sha256": "f4930c303f95abdaa8c83a5302a6a52b4bb4feb17b7a9bd65733b9b42e662125"
         },
         {
           "kind": "deb",
           "arch": "arm64",
-          "name": "MeowX-1.0.37-linux-arm64.deb",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-linux-arm64.deb",
-          "size": 44563436,
-          "sha256": "cc4868a3937380bcd2d3d09c8433ad149232ee1ba951299b3e8cb8a81a1e1fdc"
+          "name": "MeowX-1.0.38-linux-arm64.deb",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-linux-arm64.deb",
+          "size": 44562428,
+          "sha256": "87a7ca1e8330a0fab49ef6fa9a340e30a9877846d1a4db4e695eda0155696b00"
         }
       ]
     },
     "windows": {
-      "version": "1.0.37",
-      "build": "37",
-      "releasedAt": "2026-12-06T07:53:11Z",
+      "version": "1.0.38",
+      "build": "38",
+      "releasedAt": "2026-12-06T08:11:08Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.37-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.37-beta/MeowX-1.0.37-windows-amd64-setup.exe",
-          "size": 51308283,
-          "sha256": "08d911a917e31d423e6124d8a1c07574f8b9755b18881ba2bbe674bbdffe9a9c"
+          "name": "MeowX-1.0.38-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.38-beta/MeowX-1.0.38-windows-amd64-setup.exe",
+          "size": 51306683,
+          "sha256": "6ebe416bcfa601405992042d8e876a3e80af1e0471c8ab77dc7831aff4f821cf"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-06T07:53:11Z",
+  "updatedAt": "2026-12-06T08:11:08Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.38",
+      "items": [
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
     {
       "version": "1.0.37",
       "items": [
