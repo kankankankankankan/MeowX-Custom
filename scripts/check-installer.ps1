@@ -6,6 +6,7 @@ $installer = @(Get-ChildItem dist/*-setup.exe)
 if ($installer.Count -ne 1) { throw 'Expected one installer' }
 $dest = Join-Path $env:RUNNER_TEMP 'MeowXSmoke'
 $legacyDir = Join-Path ${env:ProgramFiles} 'MeowXCustom'
+$legacyDir32 = Join-Path ${env:ProgramFiles(x86)} 'MeowXCustom'
 $legacyData = Join-Path $legacyDir 'data'
 $legacyUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CFB85AF5-3B26-57F0-928C-62171DD75D40}_is1'
 $legacyUserData = Join-Path $env:APPDATA 'MeowXCustom'
@@ -14,6 +15,8 @@ $retiredUserData = Join-Path $env:APPDATA 'com.miaomiaowux.app'
 $legacyLocalData = Join-Path $env:LOCALAPPDATA 'MeowXCustom'
 $currentUserData = Join-Path $env:APPDATA 'com.miaomiaowux\MeowX'
 $currentLocalData = Join-Path $env:LOCALAPPDATA 'MeowX'
+$currentExecutableNames = @('MeowX.exe','MeowXCore.exe','MeowXHelperService.exe')
+$legacyExecutablePattern = 'MeowXCustom*.exe'
 $legacyRegistryKeys = @(
   'HKCU:\Software\com.kankankankankankan.meowxcustom',
   'HKCU:\Software\Kankankankankankan\MeowXCustom',
@@ -44,6 +47,10 @@ function Stop-InstalledProcesses {
 
 New-Item -ItemType Directory -Force $legacyData | Out-Null
 Set-Content -LiteralPath (Join-Path $legacyData 'upgrade-marker.txt') -Value 'legacy-data' -NoNewline
+New-Item -ItemType Directory -Force $dest | Out-Null
+Set-Content -LiteralPath (Join-Path $dest 'MeowXCustom.exe') -Value 'legacy-executable' -NoNewline
+New-Item -ItemType Directory -Force (Join-Path $legacyDir32 'data') | Out-Null
+Set-Content -LiteralPath (Join-Path $legacyDir32 'data/legacy-32-marker.txt') -Value 'legacy-data-32' -NoNewline
 New-Item -ItemType Directory -Force $legacyUserData | Out-Null
 Set-Content -LiteralPath (Join-Path $legacyUserData 'root-marker.txt') -Value 'legacy-root-data' -NoNewline
 New-Item -ItemType Directory -Force $legacyNestedUserData | Out-Null
@@ -68,7 +75,10 @@ Wait-ProcessWithTimeout $install 'Inno installation'
 if ($install.ExitCode) { throw "Inno install exit $($install.ExitCode)" }
 $marker = Join-Path $dest 'data/upgrade-marker.txt'
 if (!(Test-Path $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne 'legacy-data') { throw 'Legacy data migration failed' }
+$legacy32Marker = Join-Path $dest 'data/legacy-32-marker.txt'
+if (!(Test-Path $legacy32Marker) -or (Get-Content -LiteralPath $legacy32Marker -Raw) -ne 'legacy-data-32') { throw 'Legacy 32-bit data migration failed' }
 if (Test-Path $legacyDir) { throw 'Legacy install directory was not removed' }
+if (Test-Path $legacyDir32) { throw 'Legacy 32-bit install directory was not removed' }
 foreach ($path in @($legacyUserData,$legacyNestedUserData,$retiredUserData,$legacyLocalData)) {
   if (Test-Path $path) { throw "Legacy data path was not removed: $path" }
 }
@@ -76,6 +86,12 @@ if (!(Test-Path (Join-Path $currentUserData 'root-marker.txt'))) { throw 'Root u
 if (!(Test-Path (Join-Path $currentUserData 'nested-marker.txt'))) { throw 'Nested user data migration failed' }
 if (!(Test-Path (Join-Path $currentUserData 'retired-marker.txt'))) { throw 'Retired user data migration failed' }
 if (!(Test-Path (Join-Path $currentLocalData 'crash-marker.dmp'))) { throw 'Local crash data migration failed' }
+foreach ($name in $currentExecutableNames) {
+  if (!(Test-Path (Join-Path $dest $name))) { throw "Current Windows executable is missing: $name" }
+}
+if (Get-ChildItem -LiteralPath $dest -Filter $legacyExecutablePattern -File -ErrorAction SilentlyContinue) {
+  throw 'Legacy MeowXCustom executable remains in the current installation directory'
+}
 foreach ($key in $legacyRegistryKeys) {
   if (Test-Path $key) { throw "Legacy registry key was not removed: $key" }
 }

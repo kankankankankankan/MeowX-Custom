@@ -38,6 +38,10 @@
   "windows": {
     "followUpstreamIdentity": true,
     "legacyInstallerAppId": "CFB85AF5-3B26-57F0-928C-62171DD75D40",
+    "legacyInstallerAppIds": [
+      "CFB85AF5-3B26-57F0-928C-62171DD75D40",
+      "3BC7304F-FAA1-476F-AD61-5D269C8B56A2"
+    ],
     "legacyInternalNames": [
       "MeowXCustom"
     ],

@@ -48,6 +48,7 @@ class Brand:
     android_application_id: str
     android_widget_prefix: str
     windows_legacy_installer_app_id: str
+    windows_legacy_installer_app_ids: tuple[str, ...]
     windows_legacy_internal_names: tuple[str, ...]
     windows_legacy_task_names: tuple[str, ...]
     windows_legacy_user_data_paths: tuple[str, ...]
@@ -178,6 +179,19 @@ def load_brand() -> Brand:
         "windows.legacyInstallerAppId",
         r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}",
     ).upper()
+    legacy_installer_app_ids = windows.get("legacyInstallerAppIds", [legacy_installer_app_id])
+    if not isinstance(legacy_installer_app_ids, list) or any(not isinstance(value, str) for value in legacy_installer_app_ids):
+        raise IdentityError("windows.legacyInstallerAppIds must be an array of strings")
+    windows_legacy_installer_app_ids = tuple(
+        require_identifier(value, "windows.legacyInstallerAppIds[]", r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}").upper()
+        for value in legacy_installer_app_ids
+    )
+    if not windows_legacy_installer_app_ids:
+        raise IdentityError("windows.legacyInstallerAppIds must not be empty")
+    if len(set(windows_legacy_installer_app_ids)) != len(windows_legacy_installer_app_ids):
+        raise IdentityError("windows.legacyInstallerAppIds must not contain duplicates")
+    if legacy_installer_app_id not in windows_legacy_installer_app_ids:
+        raise IdentityError("windows.legacyInstallerAppId must be included in windows.legacyInstallerAppIds")
     legacy_internal_names = windows.get("legacyInternalNames", [])
     if not isinstance(legacy_internal_names, list) or any(not isinstance(value, str) for value in legacy_internal_names):
         raise IdentityError("windows.legacyInternalNames must be an array of strings")
@@ -250,6 +264,7 @@ def load_brand() -> Brand:
         android_application_id=android_application_id,
         android_widget_prefix=android_widget_prefix,
         windows_legacy_installer_app_id=legacy_installer_app_id,
+        windows_legacy_installer_app_ids=windows_legacy_installer_app_ids,
         windows_legacy_internal_names=windows_legacy_internal_names,
         windows_legacy_task_names=windows_legacy_task_names,
         windows_legacy_user_data_paths=windows_legacy_user_data_paths,

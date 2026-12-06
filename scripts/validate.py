@@ -21,6 +21,7 @@ def main() -> int:
     windows = config['windows']
     windows_required = (
         'legacyInstallerAppId',
+        'legacyInstallerAppIds',
         'legacyInternalNames',
         'legacyTaskNames',
         'legacyUserDataPaths',
@@ -32,10 +33,12 @@ def main() -> int:
     )
     missing_windows = [key for key in windows_required if key not in windows]
     if missing_windows: raise SystemExit('missing Windows migration keys: ' + ', '.join(missing_windows))
-    for key in windows_required[1:]:
+    for key in windows_required[2:]:
         values = windows[key]
         if not isinstance(values, list) or not values or any(not isinstance(value, str) or not value for value in values):
             raise SystemExit(f'Windows migration key must be a non-empty string array: {key}')
+    if windows['legacyInstallerAppId'].upper() not in {value.upper() for value in windows['legacyInstallerAppIds']}:
+        raise SystemExit('legacyInstallerAppId must be included in legacyInstallerAppIds')
     logo = (ROOT / config['logo']).resolve()
     if not logo.is_file() or not logo.is_relative_to(ROOT): raise SystemExit('logo must be a repository file')
     subprocess.run([sys.executable, '-m', 'py_compile', *map(str, (ROOT / 'scripts').glob('*.py'))], check=True)

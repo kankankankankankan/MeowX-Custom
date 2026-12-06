@@ -26,7 +26,7 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 配置与更新
 
-`displayName`、`brandName` 和发布包文件名统一为 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器继续使用旧版 AppId，并在安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录、`%APPDATA%\MeowXCustom`、`%APPDATA%\kankankankankankan\MeowXCustom` 和 `%LOCALAPPDATA%\MeowXCustom`，统一写入当前数据目录，再清理旧计划任务和注册表键。Android applicationId 继续使用 `com.kankankankankankan.meowxcustom`，用于覆盖升级已安装的旧 APK。Linux 使用 `meowx` 标识，Deb 包声明替换旧的 `meowx-custom` 包。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
+`displayName`、`brandName` 和发布包文件名统一为 MeowX。Windows 运行时名称、核心、Helper 服务、安装目录、数据目录、互斥锁、注册表和安装器内部标识跟随上游源码。安装器使用旧版 AppId 维持升级关系，并同时识别旧版与上游历史 AppId 的 32 位、64 位注册表视图。安装时停止旧版进程和服务，迁移 `MeowXCustom` 安装目录、`%APPDATA%\MeowXCustom`、`%APPDATA%\kankankankankankan\MeowXCustom` 和 `%LOCALAPPDATA%\MeowXCustom`，统一写入当前数据目录，再清理旧计划任务和注册表键。迁移复制或旧目录删除失败时中止安装并显示错误，避免留下半迁移状态。Android applicationId 继续使用 `com.kankankankankankan.meowxcustom`，用于覆盖升级已安装的旧 APK。Linux 使用 `meowx` 标识，Deb 包声明替换旧的 `meowx-custom` 包。构建使用 `logo` 生成 Android 自适应图标、启动图、Windows 和 Linux 图标、托盘图标，以及「我的」页面浅色和深色主题的默认头像。`colors.primary` 设置默认主题色。`links.website`、`links.help`、`links.support` 接受 HTTPS 地址，`features.showLinks` 与 `features.showCoreVersion` 控制关于页显示。
 
 `panel.defaultUrl` 可设为客户端专用 HTTPS 入口。配置后，「我的」登录表单只显示账号和密码，由主控决定是否要求二步验证。留空时显示主控地址输入框。生产入口需通过主控签名证书的域名校验，并转发认证、头像和订阅请求。将真实面板地址保存在反代服务端配置中。签名证书、头像和订阅返回的地址均使用客户端入口。
 

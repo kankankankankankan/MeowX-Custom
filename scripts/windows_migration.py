@@ -14,6 +14,7 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
     package_windows = "windows/packaging/exe/package_windows.dart"
     p.replace(package_windows, "'MeowX-$appVersion-windows-$desc-setup'", f"'{brand.package_name}-$appVersion-windows-$desc-setup'")
     legacy_names = brand.windows_legacy_internal_names
+    legacy_installer_app_ids = list(brand.windows_legacy_installer_app_ids)
     legacy_executable_names = [
         f"{name}.exe" for name in legacy_names
     ] + [
@@ -42,6 +43,7 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
         return ", ".join(f"r'{value}'" for value in values)
 
     legacy_identity_block = f"""  final legacyExecutableNames = <String>[{dart_raw_list(legacy_executable_names)}];
+  final legacyInstallerAppIds = <String>[{dart_raw_list(legacy_installer_app_ids)}];
   final legacyHelperServiceNames = <String>[{dart_raw_list(legacy_helper_service_names)}];
   final legacyTaskNames = <String>[{dart_raw_list(legacy_task_names)}];
   final legacyUserDataPaths = <String>[{dart_raw_list(legacy_user_data_paths)}];
@@ -58,6 +60,14 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
     legacy_only_task_assignments = "\n".join(
         f"  TaskNames[{index}] := '{name}';"
         for index, name in enumerate(legacy_task_names)
+    )
+    legacy_installer_app_id_assignments = "\n".join(
+        f"  LegacyAppIds[{index}] := '{app_id}';"
+        for index, app_id in enumerate(legacy_installer_app_ids)
+    )
+    legacy_executable_assignments = "\n".join(
+        f"  ExecutableNames[{index}] := '{name}';"
+        for index, name in enumerate(legacy_executable_names)
     )
     legacy_user_data_assignments = "\n".join(
         f"  UserDataPaths[{index + len(current_user_data_paths)}] := AppDataPath + '\\{path}';"
@@ -111,6 +121,26 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
     )
     p.replace(
         package_windows,
+        "    'APP_NAME': makeConfig['app_name'],\n",
+        f"    'APP_NAME': '{brand.internal_name}',\n",
+    )
+    p.replace(
+        package_windows,
+        "    'EXECUTABLE_NAME': makeConfig['executable_name'] ?? 'MeowX.exe',\n",
+        f"    'EXECUTABLE_NAME': '{brand.internal_name}.exe',\n",
+    )
+    p.replace(
+        package_windows,
+        "    'DISPLAY_NAME': makeConfig['display_name'] ?? 'MeowX',\n",
+        f"    'DISPLAY_NAME': '{brand.display_name}',\n",
+    )
+    p.replace(
+        package_windows,
+        "    'INSTALL_DIR_NAME': '{autopf64}\\\\${makeConfig['display_name'] ?? 'MeowX'}',\n",
+        f"    'INSTALL_DIR_NAME': '{{autopf64}}\\\\{brand.internal_name}',\n",
+    )
+    p.replace(
+        package_windows,
         "    'APP_ID': makeConfig['app_id'],\n",
         f"    'APP_ID': '{brand.windows_legacy_installer_app_id}',\n",
     )
@@ -119,6 +149,8 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
         "    'TASK_NAME': taskName,\n",
         "    'TASK_NAME': taskName,\n"
         "    'LEGACY_EXECUTABLE_NAMES': legacyExecutableNames,\n"
+        "    'LEGACY_INSTALLER_APP_IDS': legacyInstallerAppIds,\n"
+        f"    'LEGACY_EXECUTABLE_ASSIGNMENTS': r'''{legacy_executable_assignments}''',\n"
         "    'LEGACY_HELPER_SERVICE_NAMES': legacyHelperServiceNames,\n"
         "    'LEGACY_TASK_NAMES': legacyTaskNames,\n"
         "    'LEGACY_USER_DATA_PATHS': legacyUserDataPaths,\n"
@@ -128,6 +160,7 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
         "    'CURRENT_LOCAL_DATA_PATHS': currentLocalDataPaths,\n"
         "    'CURRENT_REGISTRY_KEYS': currentRegistryKeys,\n"
         "    'LEGACY_INSTALL_DIR_NAME': r'" + legacy_names[0] + "',\n"
+        f"    'LEGACY_INSTALLER_APP_ID_ASSIGNMENTS': r'''{legacy_installer_app_id_assignments}''',\n"
         f"    'LEGACY_TASK_ASSIGNMENTS': r'''{legacy_task_assignments}''',\n"
         f"    'LEGACY_ONLY_TASK_ASSIGNMENTS': r'''{legacy_only_task_assignments}''',\n"
         f"    'LEGACY_USER_DATA_ASSIGNMENTS': r'''{legacy_user_data_assignments}''',\n"
@@ -186,8 +219,9 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
     p.replace(
         inno,
         "procedure RegisterHelperService;",
-        "procedure CopyDirectoryContents(SourceDir: String; TargetDir: String; var ResultCode: Integer);\n"
+        "function CopyDirectoryContents(SourceDir: String; TargetDir: String; var ResultCode: Integer): Boolean;\n"
         "begin\n"
+        "  Result := True;\n"
         "  if not DirExists(SourceDir) then\n"
         "    Exit;\n"
         "  if CompareText(SourceDir, TargetDir) = 0 then\n"
@@ -195,34 +229,74 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
         "  if not DirExists(TargetDir) then\n"
         "    ForceDirectories(TargetDir);\n"
         "  Exec(ExpandConstant('{cmd}'), '/C robocopy \"' + SourceDir + '\" \"' + TargetDir + '\" /E /COPY:DAT /DCOPY:DAT /XC /XN /XO /R:1 /W:1', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "  if ResultCode <= 7 then\n"
-        "    DelTree(SourceDir, True, True, True);\n"
+        "  if ResultCode > 7 then\n"
+        "  begin\n"
+        "    Result := False;\n"
+        "    Exit;\n"
+        "  end;\n"
+        "  DelTree(SourceDir, True, True, True);\n"
+        "  Result := not DirExists(SourceDir);\n"
+        "end;\n\n"
+        "procedure AbortLegacyMigration(Message: String);\n"
+        "begin\n"
+        "  MsgBox(Message, mbError, MB_OK);\n"
+        "  Abort;\n"
+        "end;\n\n"
+        "function MigrateLegacyInstallDirectory(LegacyDir: String; NewDir: String): Boolean;\n"
+        "var\n"
+        "  ResultCode: Integer;\n"
+        "begin\n"
+        "  Result := True;\n"
+        "  if CompareText(LegacyDir, NewDir) = 0 then\n"
+        "    Exit;\n"
+        "  if not DirExists(LegacyDir) then\n"
+        "    Exit;\n"
+        "  if not CopyDirectoryContents(LegacyDir + '\\data', NewDir + '\\data', ResultCode) then\n"
+        "  begin\n"
+        "    Result := False;\n"
+        "    Exit;\n"
+        "  end;\n"
+        "  DelTree(LegacyDir, True, True, True);\n"
+        "  if DirExists(LegacyDir) then\n"
+        "    Result := False;\n"
         "end;\n\n"
         "procedure MigrateLegacyInstall;\n"
         "var\n"
         "  UninstallKey: String;\n"
         "  LegacyDir: String;\n"
+        "  RegistryDir: String;\n"
         "  NewDir: String;\n"
-        "  ResultCode: Integer;\n"
+        "  LegacyAppIds: TArrayOfString;\n"
+        "  i: Integer;\n"
         "begin\n"
-        "  LegacyDir := ExpandConstant('{autopf64}\\{{LEGACY_INSTALL_DIR_NAME}}');\n"
-        "  UninstallKey := 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{{APP_ID}}_is1';\n"
-        "  if not RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', LegacyDir) then\n"
-        "    RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', LegacyDir);\n"
         "  NewDir := ExpandConstant('{app}');\n"
-        "  if CompareText(LegacyDir, NewDir) = 0 then\n"
-        "    Exit;\n"
-        "  if not DirExists(LegacyDir) then\n"
-        "    Exit;\n"
-        "  if DirExists(LegacyDir + '\\data') then\n"
+        "  LegacyDir := ExpandConstant('{autopf64}\\{{LEGACY_INSTALL_DIR_NAME}}');\n"
+        "  SetArrayLength(LegacyAppIds, 0{% for app_id in LEGACY_INSTALLER_APP_IDS %} + 1{% endfor %});\n"
+        "  {{LEGACY_INSTALLER_APP_ID_ASSIGNMENTS}}\n"
+        "  for i := 0 to GetArrayLength(LegacyAppIds) - 1 do\n"
         "  begin\n"
-        "    if not DirExists(NewDir + '\\data') then\n"
-        "      ForceDirectories(NewDir + '\\data');\n"
-        "    Exec(ExpandConstant('{cmd}'), '/C robocopy \"' + LegacyDir + '\\data\" \"' + NewDir + '\\data\" /E /COPY:DAT /DCOPY:DAT /XC /XN /XO /R:1 /W:1', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
-        "    if ResultCode > 7 then\n"
-        "      Exit;\n"
+        "    UninstallKey := 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + LegacyAppIds[i] + '_is1';\n"
+        "    SetRegView(64);\n"
+        "    RegistryDir := LegacyDir;\n"
+        "    if RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', RegistryDir) then\n"
+        "      LegacyDir := RegistryDir;\n"
+        "    RegistryDir := LegacyDir;\n"
+        "    if RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', RegistryDir) then\n"
+        "      LegacyDir := RegistryDir;\n"
+        "    SetRegView(32);\n"
+        "    RegistryDir := LegacyDir;\n"
+        "    if RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', RegistryDir) then\n"
+        "      LegacyDir := RegistryDir;\n"
+        "    RegistryDir := LegacyDir;\n"
+        "    if RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', RegistryDir) then\n"
+        "      LegacyDir := RegistryDir;\n"
         "  end;\n"
-        "  DelTree(LegacyDir, True, True, True);\n"
+        "  SetRegView(64);\n"
+        "  if not MigrateLegacyInstallDirectory(LegacyDir, NewDir) then\n"
+        "    AbortLegacyMigration('旧版安装目录迁移失败，旧文件仍被占用或无法删除。请关闭 MeowX 后重试。');\n"
+        "  LegacyDir := ExpandConstant('{autopf32}\\{{LEGACY_INSTALL_DIR_NAME}}');\n"
+        "  if not MigrateLegacyInstallDirectory(LegacyDir, NewDir) then\n"
+        "    AbortLegacyMigration('旧版 32 位安装目录迁移失败，旧文件仍被占用或无法删除。请关闭 MeowX 后重试。');\n"
         "end;\n\n"
         "procedure MigrateLegacyUserData;\n"
         "var\n"
@@ -243,18 +317,21 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
         "  {{CURRENT_USER_DATA_MIGRATION_ASSIGNMENTS}}\n"
         "  NewDataDir := CurrentDataPaths[0];\n"
         "  for i := 1 to GetArrayLength(CurrentDataPaths) - 1 do\n"
-        "    CopyDirectoryContents(CurrentDataPaths[i], NewDataDir, ResultCode);\n"
+        "    if not CopyDirectoryContents(CurrentDataPaths[i], NewDataDir, ResultCode) then\n"
+        "      AbortLegacyMigration('当前用户数据合并失败，文件仍被占用。请关闭 MeowX 后重试。');\n"
         "  SetArrayLength(LegacyDataPaths, 0{% for path in LEGACY_USER_DATA_PATHS %} + 1{% endfor %});\n"
         "  {{LEGACY_USER_DATA_MIGRATION_ASSIGNMENTS}}\n"
         "  for i := 0 to GetArrayLength(LegacyDataPaths) - 1 do\n"
-        "    CopyDirectoryContents(LegacyDataPaths[i], NewDataDir, ResultCode);\n"
+        "    if not CopyDirectoryContents(LegacyDataPaths[i], NewDataDir, ResultCode) then\n"
+        "      AbortLegacyMigration('旧版用户数据迁移失败，文件仍被占用。请关闭 MeowX 后重试。');\n"
         "  SetArrayLength(CurrentLocalDataPaths, 0{% for path in CURRENT_LOCAL_DATA_PATHS %} + 1{% endfor %});\n"
         "  {{CURRENT_LOCAL_DATA_MIGRATION_ASSIGNMENTS}}\n"
         "  NewLocalDataDir := CurrentLocalDataPaths[0];\n"
         "  SetArrayLength(LegacyLocalDataPaths, 0{% for path in LEGACY_LOCAL_DATA_PATHS %} + 1{% endfor %});\n"
         "  {{LEGACY_LOCAL_DATA_ASSIGNMENTS}}\n"
         "  for i := 0 to GetArrayLength(LegacyLocalDataPaths) - 1 do\n"
-        "    CopyDirectoryContents(LegacyLocalDataPaths[i], NewLocalDataDir, ResultCode);\n"
+        "    if not CopyDirectoryContents(LegacyLocalDataPaths[i], NewLocalDataDir, ResultCode) then\n"
+        "      AbortLegacyMigration('旧版本地数据迁移失败，文件仍被占用。请关闭 MeowX 后重试。');\n"
         "end;\n\n"
         "procedure CleanLegacyRegistry;\n"
         "var\n"
@@ -277,12 +354,27 @@ def apply_windows_packaging(p: Any, brand: Any) -> None:
         "  for i := 0 to GetArrayLength(TaskNames) - 1 do\n"
         "    Exec('schtasks', '/Delete /TN \"' + TaskNames[i] + '\" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);\n"
         "end;\n\n"
+        "procedure CleanLegacyExecutables;\n"
+        "var\n"
+        "  ExecutableNames: TArrayOfString;\n"
+        "  i: Integer;\n"
+        "begin\n"
+        "  SetArrayLength(ExecutableNames, 0{% for name in LEGACY_EXECUTABLE_NAMES %} + 1{% endfor %});\n"
+        "  {{LEGACY_EXECUTABLE_ASSIGNMENTS}}\n"
+        "  for i := 0 to GetArrayLength(ExecutableNames) - 1 do\n"
+        "  begin\n"
+        "    if FileExists(ExpandConstant('{app}\\' + ExecutableNames[i])) and\n"
+        "       not DeleteFile(ExpandConstant('{app}\\' + ExecutableNames[i])) then\n"
+        "      AbortLegacyMigration('当前安装目录中的旧版程序文件无法删除，请关闭 MeowX 后重试。');\n"
+        "  end;\n"
+        "end;\n\n"
         "procedure RegisterHelperService;",
     )
     p.replace(
         inno,
         "    ForceKillProcesses(False);\n  end;",
         "    ForceKillProcesses(False);\n"
+        "    CleanLegacyExecutables;\n"
         "    MigrateLegacyInstall;\n"
         "    MigrateLegacyUserData;\n"
         "    RemoveLegacyTasks;\n"
