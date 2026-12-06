@@ -1,0 +1,187 @@
+--- a/lib/meowx/pages/me/account_card.dart
++++ b/lib/meowx/pages/me/account_card.dart
+@@ -1,3 +1,9 @@
++/// [INPUT]: Account state and the panel avatar cache.
++/// [OUTPUT]: AccountCard and account sign-in entry points.
++/// [POS]: Account identity and authentication controls in MePage.
++/// [PROTOCOL]: Update this header on change, then check AGENTS.md
++library;
++
+ import 'package:bett_box/common/common.dart';
+ import 'package:flutter/foundation.dart' show Uint8List;
+ import 'package:bett_box/state.dart';
+@@ -36,17 +42,33 @@
+     // 登录已过期：留着昵称头像，说明换成「登录已过期，请重新登录」，下面照常给登录按钮
+     final expired = ref.watch(isSessionExpiredProvider);
+     // 主控上传的头像存的是站内路径，接上主控地址才加载得出来
+-    final avatarUrl = absoluteAvatarUrl(account.avatarUrl, account.host);
++    final avatarUrl = loggedIn || expired ? absoluteAvatarUrl(account.avatarUrl, account.host) : '';
+     final avatarSize = compact ? 52.0 : 64.0;
+-    // 没有头像时：透明底的手绘猫娘头（浅色黑发、深色银发），不裁形、没有底（2026-11-17 用户要求去掉头像后面的背景；
+-    // 以前是整张 App 图标裁成饼干形，图标自带的深底露成一块）
+-    final fallback = Image.asset(
+-      Theme.of(context).brightness == Brightness.dark
+-          ? 'assets/images/brand_head_dark_256.png'
+-          : 'assets/images/brand_head_light_256.png',
+-      width: avatarSize,
+-      height: avatarSize,
+-    );
++    final nickname = account.nickname.trim();
++    final fallback = loggedIn || expired
++        ? Container(
++            width: avatarSize,
++            height: avatarSize,
++            alignment: Alignment.center,
++            decoration: BoxDecoration(
++              color: fg.withValues(alpha: 0.10),
++              borderRadius: BorderRadius.circular(avatarSize / 3),
++            ),
++            child: nickname.isEmpty
++                ? Icon(Icons.person_rounded, size: avatarSize * 0.56, color: fg)
++                : Text(
++                    nickname.characters.first.toUpperCase(),
++                    maxLines: 1,
++                    style: TextStyle(fontSize: avatarSize * 0.44, fontWeight: FontWeight.w700, color: fg),
++                  ),
++          )
++        : Image.asset(
++            Theme.of(context).brightness == Brightness.dark
++                ? 'assets/images/brand_head_dark_256.png'
++                : 'assets/images/brand_head_light_256.png',
++            width: avatarSize,
++            height: avatarSize,
++          );
+     final dark = context.isDarkMode;
+     final cardBg = dark ? Color.alphaBlend(cs.primary.withValues(alpha: 0.10), cs.card) : cs.primaryContainer;
+     return M3Card(
+@@ -58,13 +80,12 @@
+         children: [
+           Row(
+             children: [
+-              // 主控上的头像剪成圆角方块（同 iOS：圆角 = 边长的 1/3）；没有头像时的猫娘头本身透明，不裁。
+-              // 以前剪成九瓣饼干形，头像自带的深底露成一朵花（2026-11-18 用户要求删掉）
++              // 更换头像地址时重建缓存组件，避免上一张图留在等待中的 FutureBuilder。
+               avatarUrl.isEmpty
+                   ? fallback
+                   : ClipRRect(
+                       borderRadius: BorderRadius.circular(avatarSize / 3),
+-                      child: _CachedAvatar(url: avatarUrl, size: avatarSize, fallback: fallback),
++                      child: _CachedAvatar(key: ValueKey(avatarUrl), url: avatarUrl, size: avatarSize, fallback: fallback),
+                     ),
+               SizedBox(width: compact ? 12 : 14),
+               Expanded(
+@@ -72,7 +93,7 @@
+                   crossAxisAlignment: CrossAxisAlignment.start,
+                   children: [
+                     Text(
+-                      loggedIn || expired ? account.nickname : '未登录',
++                      loggedIn || expired ? (nickname.isEmpty ? '已登录用户' : nickname) : '未登录',
+                       maxLines: 1,
+                       overflow: TextOverflow.ellipsis,
+                       style: TextStyle(fontSize: compact ? 19 : 22, fontWeight: FontWeight.w900, color: fg),
+@@ -180,7 +201,7 @@
+
+ /// 主控上的头像：经 [AvatarCache] 走本地缓存（下过一次之后从磁盘读，不再每次请求主控）；没拿到时显示 [fallback]。
+ class _CachedAvatar extends StatefulWidget {
+-  const _CachedAvatar({required this.url, required this.size, required this.fallback});
++  const _CachedAvatar({super.key, required this.url, required this.size, required this.fallback});
+   final String url;
+   final double size;
+   final Widget fallback;
+--- a/test/meowx/pages/me_page_test.dart
++++ b/test/meowx/pages/me_page_test.dart
+@@ -432,6 +432,83 @@
+     expect(urls, ['https://panel.example.com/api/user/avatar/ab?v=2']);
+   });
+
++  for (final compact in [false, true]) {
++    testWidgets('账户身份随登录、切换账号和退出更新（compact=$compact）', (tester) async {
++      await _pump(
++        tester,
++        AccountCard(onError: (_) {}, compact: compact),
++        size: _phone,
++        overrides: _overrides(),
++        textScale: 1,
++      );
++      final brand = find.byWidgetPredicate(
++        (widget) => widget is Image && widget.image is AssetImage &&
++            (widget.image as AssetImage).assetName.contains('brand_head_'),
++      );
++      expect(brand, findsOneWidget);
++      expect(find.text('未登录'), findsOneWidget);
++      final settings = _container(tester, AccountCard).read(meowSettingProvider.notifier);
++      settings.updateState((state) => state.copyWith(account: _account.copyWith(nickname: '账户甲')));
++      await tester.pump();
++      expect(brand, findsNothing);
++      expect(find.text('账户甲'), findsOneWidget);
++      expect(find.text('账'), findsOneWidget);
++      settings.updateState((state) => state.copyWith(account: _account.copyWith(token: 'other', nickname: '会员乙')));
++      await tester.pump();
++      expect(brand, findsNothing);
++      expect(find.text('账户甲'), findsNothing);
++      expect(find.text('账'), findsNothing);
++      expect(find.text('会员乙'), findsOneWidget);
++      expect(find.text('会'), findsOneWidget);
++      settings.updateState((state) => state.copyWith(account: const MeowAccount()));
++      await tester.pump();
++      expect(brand, findsOneWidget);
++      expect(find.text('未登录'), findsOneWidget);
++    });
++  }
++
++  testWidgets('登录后头像解码失败仍显示用户标识', (tester) async {
++    const url = 'https://panel.example.com/api/user/avatar/broken?v=1';
++    AvatarCache.shared.seed(url, Uint8List.fromList(List.filled(8, 0)));
++    await _pump(
++      tester,
++      AccountCard(onError: (_) {}),
++      size: _phone,
++      overrides: _overrides(meow: MeowSettings(account: _account.copyWith(nickname: '账户甲', avatarUrl: url))),
++      textScale: 1,
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('账'), findsOneWidget);
++    expect(find.text('账户甲'), findsOneWidget);
++    expect(
++      find.byWidgetPredicate(
++        (widget) => widget is Image && widget.image is AssetImage &&
++            (widget.image as AssetImage).assetName.contains('brand_head_'),
++      ),
++      findsNothing,
++    );
++    expect(tester.takeException(), isNull);
++  });
++
++  testWidgets('登录响应缺少昵称和头像时显示账户图标', (tester) async {
++    await _pump(
++      tester,
++      AccountCard(onError: (_) {}),
++      size: _phone,
++      overrides: _overrides(meow: const MeowSettings(account: MeowAccount(token: 'signed-in'))),
++      textScale: 1,
++    );
++    expect(find.text('已登录用户'), findsOneWidget);
++    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
++    expect(
++      find.byWidgetPredicate(
++        (widget) => widget is Image && widget.image is AssetImage &&
++            (widget.image as AssetImage).assetName.contains('brand_head_'),
++      ),
++      findsNothing,
++    );
++  });
++
+   testWidgets('手机 · 入口行整页推入设置页（M3 大标题）：页里的开关直接生效；返回回到「我的」', (tester) async {
+     await _pump(tester, const MePage(), size: _phone, overrides: _overrides(), textScale: 1);
+     await _openSheet(tester, '流量控制');
+--- a/test/meowx/panel/account_profile_test.dart
++++ b/test/meowx/panel/account_profile_test.dart
+@@ -63,7 +63,7 @@
+     expect(_account(c).token, 't1');
+   });
+
+-  test('用户在主控上把头像删了：客户端清空，回到品牌头像', () async {
++  test('用户在主控上把头像删了：客户端清空，回到账户标识', () async {
+     final c = _container(_old, _Client((_) async => const AccountProfile(nickname: '旧昵称', avatarUrl: '')));
+     await c.read(accountActionsProvider).refreshProfile();
+     expect(_account(c).avatarUrl, '');
