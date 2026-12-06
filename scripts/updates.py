@@ -477,7 +477,7 @@ exit 0
       expect(script, contains('/DIR="'));
       expect(script, contains('/LOG="'));
       expect(script, contains("Join-Path \$Work 'installer.log'"));
-      expect(script.indexOf('$_abortIfRunning'), lessThan(script.indexOf('Start-Process -FilePath \$Installer')));
+      expect(script.indexOf(_abortIfRunning), lessThan(script.indexOf('Start-Process -FilePath \$Installer')));
       expect(script, contains('Test-Path -LiteralPath \$NewExe -PathType Leaf'));
       expect(script, contains('Start-Process -FilePath \$NewExe'));
       expect(script, isNot(contains('已按原版本启动')));
