@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """[INPUT]: Release assets, build plan notes and config/branding.json.
-[OUTPUT]: DIST/latest.json with package hashes, release notes and the compiled update URL.
+[OUTPUT]: Android and Windows update entries with package hashes, release notes and the compiled update URL.
 [POS]: release manifest generator for stable and beta GitHub channels.
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 
 from __future__ import annotations
@@ -26,10 +27,6 @@ ASSET_PATTERNS = {
     "windows": (
         (re.compile(r"^(amd64|arm64)-setup\.exe$"), "setup"),
         (re.compile(r"^(amd64|arm64)-portable\.zip$"), "portable"),
-    ),
-    "linux": (
-        (re.compile(r"^(amd64|arm64)\.deb$"), "deb"),
-        (re.compile(r"^(amd64|arm64)\.AppImage$"), "appimage"),
     ),
 }
 

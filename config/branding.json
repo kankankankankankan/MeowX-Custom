@@ -75,12 +75,5 @@
       "Software\\Bettbox",
       "Software\\BettboxDev"
     ]
-  },
-  "linux": {
-    "applicationId": "com.kankankankankankan.meowxcustom",
-    "binaryName": "meowx",
-    "packageName": "meowx",
-    "desktopFileName": "meowx.desktop",
-    "iconName": "meowx"
   }
 }

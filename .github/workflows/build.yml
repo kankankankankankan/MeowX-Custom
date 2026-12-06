@@ -224,77 +224,8 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
-  linux:
-    needs: [plan, prepare]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 100
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {arch: amd64, runner: ubuntu-22.04, tool: x86_64, sha: e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03}
-          - {arch: arm64, runner: ubuntu-22.04-arm, tool: aarch64, sha: d6a061996de690434996c2a523eafedd0a23780aaf02d69ce364537e71607e94}
-    env:
-      ARCH: ${{ matrix.arch }}
-      APP_ENV: ${{ needs.plan.outputs.channel == 'stable' && 'stable' || 'pre' }}
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with: {name: source}
-      - run: tar -xzf source.tar.gz
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev libkeybinder-3.0-dev libfuse2 file
-          curl -fLsS --retry 3 https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.tool }}.AppImage -o appimagetool
-          echo '${{ matrix.sha }}  appimagetool' | sha256sum -c
-          sudo install -m755 appimagetool /usr/local/bin/appimagetool
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
-        with: {toolchain: stable}
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: core/go.sum
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
-        if: matrix.arch == 'amd64'
-        with: {flutter-version: '3.44.9', channel: stable, cache: true}
-      - if: matrix.arch == 'arm64'
-        run: |
-          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: |
-          mkdir -p "$HOME/.config/flutter"
-          cat > "$HOME/.config/flutter/settings" <<'EOF'
-          {
-            "enable-linux-desktop": true
-          }
-          EOF
-          flutter pub get --enforce-lockfile
-          dart run build_runner build -d
-          dart setup.dart linux --arch "$ARCH" --out core-only
-          flutter build linux --release "--dart-define=APP_ENV=$APP_ENV" "--dart-define=APP_ASSET_SUFFIX=linux-$ARCH.deb"
-          bash linux/packaging/package_linux.sh "$ARCH"
-          mkdir -p smoke
-          docker run --rm --cap-add NET_ADMIN -v "$PWD/dist:/dist:ro" -v "$PWD/smoke:/smoke" -v "$PWD/linux/packaging:/pkg:ro" ubuntu:22.04 bash /pkg/smoke_linux.sh ubuntu-22
-      - if: failure()
-        run: |
-          for f in smoke/*-run.log smoke/*-cold.log; do
-            if test -f "$f"; then head -80 "$f"; fi
-          done
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: smoke-${{ matrix.arch }}
-          path: smoke/*
-          if-no-files-found: ignore
-          retention-days: 3
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: linux-${{ matrix.arch }}
-          path: dist/*
-          retention-days: 3
-          if-no-files-found: error
-          compression-level: 0
   release:
-    needs: [plan, compile, prepare, linux]
+    needs: [plan, compile, prepare]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions: {contents: write}

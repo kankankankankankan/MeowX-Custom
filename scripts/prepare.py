@@ -48,7 +48,6 @@ def main():
         run('git','-C',src,'apply','--check',patch.resolve())
         run('git','-C',src,'apply',patch.resolve())
     run(sys.executable,'scripts/identity.py',src,'--source-version',build['upstreamVersion'])
-    run(sys.executable,'scripts/linux.py',src)
     run(sys.executable,'scripts/assets.py',src)
     run(sys.executable,'scripts/updates.py',src,build['channel'],'--source-version',build['upstreamVersion'])
     pubspec.write_text(re.sub(pattern,f"version: {build['version']}+{build['build']}",pubspec.read_text(),count=1))

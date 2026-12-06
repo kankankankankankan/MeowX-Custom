@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> int:
     config = json.loads((ROOT / 'config' / 'branding.json').read_text())
-    required = ('sourceVersion','displayName','internalName','brandName','packageName','logo','repository','channel','updateUrl','colors','links','panel','features','android','windows','linux')
+    required = ('sourceVersion','displayName','internalName','brandName','packageName','logo','repository','channel','updateUrl','colors','links','panel','features','android','windows')
     missing = [key for key in required if key not in config]
     if missing: raise SystemExit('missing branding keys: ' + ', '.join(missing))
     windows = config['windows']

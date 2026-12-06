@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT]: reads branding configuration, a source tree and its verified upstream version.
-[OUTPUT]: applies platform identities and adapts Windows and Linux packaging.
+[OUTPUT]: applies Android and Windows identities and Windows packaging.
 [POS]: the fail-closed identity adapter; asset generation and updater adaptation remain separate pipeline stages.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -58,11 +58,6 @@ class Brand:
     windows_current_user_data_paths: tuple[str, ...]
     windows_current_local_data_paths: tuple[str, ...]
     windows_current_registry_keys: tuple[str, ...]
-    linux_application_id: str
-    linux_binary_name: str
-    linux_package_name: str
-    linux_desktop_file: str
-    linux_icon_name: str
 
     @property
     def dev_internal_name(self) -> str:
@@ -132,7 +127,6 @@ def load_brand() -> Brand:
     features = require_object(data.get("features"), "features")
     android = require_object(data.get("android"), "android")
     windows = require_object(data.get("windows"), "windows")
-    linux = require_object(data.get("linux"), "linux")
 
     repository = require_string(data, "repository")
     parsed_repository = urlparse(repository)
@@ -239,13 +233,6 @@ def load_brand() -> Brand:
         "currentRegistryKeys",
         r"Software\\[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*",
     )
-    linux_binary_name = require_identifier(
-        require_string(linux, "binaryName"), "linux.binaryName", r"[a-z0-9]+(?:-[a-z0-9]+)*"
-    )
-    linux_package_name = require_identifier(
-        require_string(linux, "packageName"), "linux.packageName", r"[a-z0-9]+(?:-[a-z0-9]+)*"
-    )
-
     return Brand(
         source_version=source_version,
         display_name=display_name,
@@ -274,15 +261,6 @@ def load_brand() -> Brand:
         windows_current_user_data_paths=windows_current_user_data_paths,
         windows_current_local_data_paths=windows_current_local_data_paths,
         windows_current_registry_keys=windows_current_registry_keys,
-        linux_application_id=require_identifier(
-            require_string(linux, "applicationId"), "linux.applicationId", r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+"
-        ),
-        linux_binary_name=linux_binary_name,
-        linux_package_name=linux_package_name,
-        linux_desktop_file=require_identifier(
-            require_string(linux, "desktopFileName"), "linux.desktopFileName", r"[a-z0-9-]+\.desktop"
-        ),
-        linux_icon_name=require_identifier(require_string(linux, "iconName"), "linux.iconName", r"[a-z0-9]+(?:-[a-z0-9]+)*"),
     )
 
 
@@ -400,93 +378,6 @@ def build_text_plan(source: Path, brand: Brand) -> TextPlan:
     p.replace("android/app/src/main/kotlin/com/appshub/bettbox/services/BettboxVpnService.kt", 'setSession("MeowX")', f'setSession("{brand.display_name}")')
 
     apply_windows_packaging(p, brand)
-
-    p.replace("linux/CMakeLists.txt", 'set(BINARY_NAME "MeowX")', f'set(BINARY_NAME "{brand.linux_binary_name}")')
-    p.replace("linux/CMakeLists.txt", 'set(APPLICATION_ID "com.miaomiaowux.app")', f'set(APPLICATION_ID "{brand.linux_application_id}")')
-    p.replace("linux/CMakeLists.txt", "MeowXDevCore", brand.dev_core_name)
-    p.replace("linux/CMakeLists.txt", "MeowXCore", brand.core_name)
-    p.replace("linux/my_application.cc", '"MeowXDev.control.sock"', f'"{brand.dev_internal_name}.control.sock"')
-    p.replace("linux/my_application.cc", '"MeowX.control.sock"', f'"{brand.internal_name}.control.sock"')
-    p.replace("linux/my_application.cc", '"miaomiaowu:"', f'"{brand.login_scheme}:"')
-    p.replace("linux/my_application.cc", '"MeowX"', f'"{brand.display_name}"', count=2)
-
-    linux_package = "linux/packaging/package_linux.sh"
-    p.replace(linux_package, '"$BUNDLE/MeowXCore"', f'"$BUNDLE/{brand.core_name}"')
-    p.replace(linux_package, '"$BUNDLE/MeowX"', f'"$BUNDLE/{brand.linux_binary_name}"')
-    p.replace(linux_package, 'APP_ID="com.miaomiaowux.app"', f'APP_ID="{brand.linux_application_id}"')
-    p.replace(linux_package, "Name=MeowX\n", f"Name={brand.display_name}\n")
-    p.replace(linux_package, "Comment=MeowX proxy client", f"Comment={brand.display_name} proxy client")
-    p.replace(linux_package, "Comment[zh_CN]=MeowX 代理客户端", f"Comment[zh_CN]={brand.display_name} 代理客户端")
-    p.replace(linux_package, "Icon=meowx\n", f"Icon={brand.linux_icon_name}\n")
-    p.replace(linux_package, "x-scheme-handler/miaomiaowu", f"x-scheme-handler/{brand.login_scheme}")
-    p.replace(
-        linux_package,
-        'ln -s ../share/meowx/MeowX "$PKG/usr/bin/meowx"',
-        f'ln -s ../share/{brand.linux_package_name}/{brand.linux_binary_name} "$PKG/usr/bin/{brand.linux_binary_name}"',
-    )
-    p.replace(linux_package, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=8)
-    p.replace(linux_package, "/usr/bin/meowx", f"/usr/bin/{brand.linux_binary_name}", count=4)
-    p.replace(linux_package, "meowx.desktop", brand.linux_desktop_file, count=2)
-    p.replace(linux_package, "meowx.png", f"{brand.linux_icon_name}.png", count=2)
-    p.replace(linux_package, "MeowXCore", brand.core_name, count=5)
-    p.replace(
-        linux_package,
-        "Package: meowx",
-        f"Package: {brand.linux_package_name}\n"
-        "Replaces: meowx-custom\n"
-        "Conflicts: meowx-custom",
-    )
-    p.replace(linux_package, "Maintainer: MeowX", f"Maintainer: {brand.display_name}")
-    p.replace(linux_package, "Homepage: https://meowx.net", f"Homepage: {brand.repository}")
-    p.replace(linux_package, "Description: MeowX proxy client", f"Description: {brand.display_name} proxy client")
-    p.replace(linux_package, "Desktop client for MeowX:", f"Desktop client for {brand.display_name}:")
-    p.replace(linux_package, 'DEB="$DIST/MeowX-', f'DEB="$DIST/{brand.package_name}-')
-    p.replace(linux_package, 'APPDIR="$WORK/MeowX.AppDir"', f'APPDIR="$WORK/{brand.internal_name}.AppDir"')
-    p.replace(linux_package, 'desktop_entry "MeowX"', f'desktop_entry "{brand.linux_binary_name}"')
-    p.replace(linux_package, f'exec "$HERE/usr/share/{brand.linux_package_name}/MeowX"', f'exec "$HERE/usr/share/{brand.linux_package_name}/{brand.linux_binary_name}"')
-    p.replace(linux_package, 'APPIMAGE="$DIST/MeowX-', f'APPIMAGE="$DIST/{brand.package_name}-')
-
-    linux_smoke = "linux/packaging/smoke_linux.sh"
-    p.replace(
-        linux_smoke,
-        "xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- bash \"$0\" \"$TAG\" --display\n",
-        "if [[ ! -S /run/dbus/system_bus_socket ]]; then\n"
-        "  mkdir -p /run/dbus\n"
-        "  dbus-daemon --system --fork\n"
-        "fi\n"
-        "xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- bash \"$0\" \"$TAG\" --display\n",
-    )
-    p.replace(linux_smoke, "  meowx >", f"  {brand.linux_binary_name} >")
-    p.replace(linux_smoke, "meowx.desktop", brand.linux_desktop_file, count=2)
-    p.replace(linux_smoke, "miaomiaowu://", f"{brand.login_scheme}://", count=3)
-    p.replace(linux_smoke, "x-scheme-handler/miaomiaowu", f"x-scheme-handler/{brand.login_scheme}")
-    p.replace(linux_smoke, "MeowX-*", f"{brand.package_name}-*", count=2)
-    p.replace(linux_smoke, "meowx-appimage.desktop", brand.linux_desktop_file, count=3)
-    p.replace(linux_smoke, "/usr/share/meowx", f"/usr/share/{brand.linux_package_name}", count=4)
-    p.replace(linux_smoke, "MeowXCore", brand.core_name, count=2)
-    p.replace(linux_smoke, "-name MeowX", f"-name {brand.linux_binary_name}")
-    # Upstream versions that already use y=547 keep their corrected coordinates.
-    p.replace(linux_smoke, "xdotool mousemove 841 527 click 1", "xdotool mousemove 841 547 click 1", count=2)
-
-    for relative in (
-        "linux/packaging/appimage/make_config.yaml",
-        "linux/packaging/deb/make_config.yaml",
-        "linux/packaging/rpm/make_config.yaml",
-    ):
-        p.replace(relative, "display_name: Bettbox", f"display_name: {brand.display_name}")
-        p.replace(relative, "generic_name: Bettbox", f"generic_name: {brand.display_name}")
-        p.replace(relative, "startup_wm_class: com.appshub.bettbox", f"startup_wm_class: {brand.linux_application_id}")
-        p.replace(relative, "  - Bettbox", f"  - {brand.brand_name}")
-    p.replace("linux/packaging/deb/make_config.yaml", "package_name: Bettbox", f"package_name: {brand.linux_package_name}")
-    p.replace("linux/packaging/deb/make_config.yaml", 'CORE_PATH="/usr/share/Bettbox/BettboxCore"', f'CORE_PATH="/usr/share/{brand.linux_package_name}/{brand.core_name}"', count=2)
-    p.replace("linux/packaging/rpm/make_config.yaml", "/BettboxCore", f"/{brand.core_name}", count=2)
-
-    p.replace("lib/meowx/app/linux_url_scheme.dart", "['miaomiaowu', 'clash', 'clashmeta']", f"['{brand.login_scheme}', 'clash', 'clashmeta']")
-    p.replace("lib/meowx/app/linux_url_scheme.dart", "meowx-appimage.desktop", brand.linux_desktop_file, count=1)
-    p.replace("lib/meowx/app/linux_url_scheme.dart", "Name=MeowX\\n", f"Name={brand.display_name}\\n")
-    p.replace("lib/meowx/app/linux_url_scheme.dart", "Comment=MeowX (AppImage) link handler", f"Comment={brand.display_name} (AppImage) link handler")
-    p.replace("lib/meowx/app/linux_url_scheme.dart", "Icon=meowx\\n", f"Icon={brand.linux_icon_name}\\n")
-    p.replace("lib/meowx/app/linux_url_scheme.dart", "StartupWMClass=com.miaomiaowux.app", f"StartupWMClass={brand.linux_application_id}")
 
     settings = json.loads(CONFIG_PATH.read_text())
     def url_literal(value: str) -> str:
