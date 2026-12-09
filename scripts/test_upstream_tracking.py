@@ -14,12 +14,34 @@ from pathlib import Path
 from unittest.mock import patch
 
 import identity
+import plan
 import prepare
 import updates
 
 
 class StopPreparation(Exception):
     pass
+
+
+class UpstreamTagTests(unittest.TestCase):
+    def test_selects_newest_numeric_tag_without_a_release(self):
+        refs = '\n'.join(f'{"a" * 40}\trefs/tags/{tag}' for tag in [
+            'v0.6.7', 'v0.6.8', 'v0.6.10', 'v0.6.9', 'v0.7.0-beta', 'nightly', 'v1.0.0-rc1',
+        ])
+        with patch.object(plan, 'command', return_value=refs) as remote, patch.object(plan, 'api') as api:
+            self.assertEqual(plan.latest_upstream_tag(), 'v0.6.10')
+        remote.assert_called_once_with('git', 'ls-remote', '--tags', '--refs',
+                                       'https://github.com/mmwx-group/meowC.git')
+        api.assert_not_called()
+
+    def test_accepts_numeric_tags_without_v_prefix(self):
+        with patch.object(plan, 'command', return_value=f'{"a" * 40}\trefs/tags/1.2.3'):
+            self.assertEqual(plan.latest_upstream_tag(), '1.2.3')
+
+    def test_fails_clearly_without_version_tags(self):
+        with patch.object(plan, 'command', return_value=f'{"a" * 40}\trefs/tags/nightly'):
+            with self.assertRaisesRegex(ValueError, 'No upstream version tags'):
+                plan.latest_upstream_tag()
 
 
 class UpstreamTrackingTests(unittest.TestCase):

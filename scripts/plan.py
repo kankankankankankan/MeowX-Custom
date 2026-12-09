@@ -1,7 +1,8 @@
-"""Resolve a release and derive its reproducible build identity.
-[INPUT] Upstream releases, tracked customization tree and published channel state.
+"""Resolve upstream version tags and derive a reproducible build identity.
+[INPUT] Upstream tags, tracked customization tree and published channel state.
 [OUTPUT] Build identity and release notes in build.json, plus Actions outputs and summary.
 [POS] First stage of the build workflow.
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import hashlib
 import json
@@ -60,6 +61,19 @@ def api(path):
     return json.loads(command('gh', 'api', path))
 
 
+def latest_upstream_tag():
+    refs = command('git', 'ls-remote', '--tags', '--refs', f'https://github.com/{UPSTREAM}.git')
+    versions = []
+    for line in refs.splitlines():
+        sha, ref = line.split()
+        match = re.fullmatch(r'refs/tags/(v?(\d+)\.(\d+)\.(\d+))', ref)
+        if match and re.fullmatch('[a-fA-F0-9]{40}', sha):
+            versions.append((tuple(map(int, match.groups()[1:])), match[1]))
+    if not versions:
+        raise ValueError('No upstream version tags found')
+    return max(versions)[1]
+
+
 def release_notes(previous, ref, sha):
     if previous is None:
         return [f'首次发布此渠道，基于上游 MeowX {ref}。']
@@ -91,8 +105,7 @@ def main():
         raise ValueError('Invalid channel')
     ref = os.getenv('UPSTREAM_REF')
     if not ref:
-        ref = next(r['tag_name'] for r in api(f'repos/{UPSTREAM}/releases?per_page=100')
-                   if not r['prerelease'] and not r['draft'] and re.fullmatch(r'v?\d+\.\d+\.\d+', r['tag_name']))
+        ref = latest_upstream_tag()
     if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}', ref):
         raise ValueError('Expected a tag or full commit SHA')
     if not re.fullmatch('[a-fA-F0-9]{40}', ref):
@@ -137,10 +150,14 @@ def main():
     plan = dict(data, notes=notes, history=history)
     Path('build.json').write_text(json.dumps(plan, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(data, indent=2))
-    if required and os.getenv('GITHUB_STEP_SUMMARY'):
+    if os.getenv('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
-            summary.write(f"## {data['tag']} 更新内容\n\n")
-            summary.writelines(f'- {note}\n' for note in notes)
+            summary.write(f"## 上游检查结果\n\n选中版本 `{ref}`，提交 `{sha}`。\n\n")
+            if required:
+                summary.write(f"将编译并发布 `{data['tag']}`。\n\n")
+                summary.writelines(f'- {note}\n' for note in notes)
+            else:
+                summary.write('上游源码与已发布安装包一致，构建配置没有影响安装包的变化，本次跳过编译。\n')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
             for k,v in data.items(): print(f'{k}={v}', file=out)
