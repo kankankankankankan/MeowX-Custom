@@ -2,47 +2,58 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.41",
-      "build": "41",
-      "releasedAt": "2026-12-07T01:34:38Z",
+      "version": "1.0.46",
+      "build": "46",
+      "releasedAt": "2026-12-09T20:15:00Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.41-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.41-beta/MeowX-1.0.41-android-arm64-v8a.apk",
-          "size": 68870862,
-          "sha256": "2f5f765193475e8c30c5adc557302150b7dd43d9242ede18ba638fc3d5717246"
+          "name": "MeowX-1.0.46-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.46-beta/MeowX-1.0.46-android-arm64-v8a.apk",
+          "size": 68876162,
+          "sha256": "f43fa98eb66c40aa75618c91a64f3cc5f5bf41ae2b7555474996c66284dc8621"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.41-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.41-beta/MeowX-1.0.41-android-universal.apk",
-          "size": 151738945,
-          "sha256": "6e3a06087c60b94ac35160fc5a85d781df680cabb5812eb2e5bf4e8f4ee9d5ef"
+          "name": "MeowX-1.0.46-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.46-beta/MeowX-1.0.46-android-universal.apk",
+          "size": 151755164,
+          "sha256": "443fde483ccc23c8f71848bd126ef5ff67d41f966c60d8d7076491dda852e565"
         }
       ]
     },
     "windows": {
-      "version": "1.0.41",
-      "build": "41",
-      "releasedAt": "2026-12-07T01:34:38Z",
+      "version": "1.0.46",
+      "build": "46",
+      "releasedAt": "2026-12-09T20:15:00Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.41-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.41-beta/MeowX-1.0.41-windows-amd64-setup.exe",
-          "size": 51388756,
-          "sha256": "d47b4c24c5b6bc8bbf7d20c29468b10ce7cfb3133d2febdc514556531e607e29"
+          "name": "MeowX-1.0.46-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.46-beta/MeowX-1.0.46-windows-amd64-setup.exe",
+          "size": 51397561,
+          "sha256": "4dc1b13ab00bca8f8034a49c1f575001a92e3c0811251e342fdd6d5093a61132"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-07T01:34:38Z",
+  "updatedAt": "2026-12-09T20:15:00Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.46",
+      "items": [
+        "上游 MeowX 从 v0.6.7 更新到 v0.6.8。",
+        "上游 · 修复 DNS 覆写继承无效 IPv4 上游导致的节点解析问题",
+        "上游 · ⬆️ core: Go 内核升到 meowx-core v0.6.1 —— TUN 描述符打开时原子设置 O_CLOEXEC，订阅回调等 exec 出去的子进程不再继承",
+        "上游 · ✨ feat: 登录可填用户入口地址 —— 地址可以是用户网页入口（带端口、路径前缀，如 users.example.com:8443/mmw/login?next=…），接口按它的域名、端口与前缀走；扫码与手填共用同一套解析；主控证书缓存按「域名:端口」区分；主控在兑换前拒绝旧密钥（400 bad envelope）时重取证书、密钥变了就重发一次；反代回网页时报清楚是哪个地址",
+        "上游 · 🔖 release: Mihomo 内核版 0.6.8+60",
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
     {
       "version": "1.0.41",
       "items": [
