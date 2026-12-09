@@ -23,25 +23,67 @@ class StopPreparation(Exception):
     pass
 
 
-class UpstreamTagTests(unittest.TestCase):
-    def test_selects_newest_numeric_tag_without_a_release(self):
-        refs = '\n'.join(f'{"a" * 40}\trefs/tags/{tag}' for tag in [
-            'v0.6.7', 'v0.6.8', 'v0.6.10', 'v0.6.9', 'v0.7.0-beta', 'nightly', 'v1.0.0-rc1',
-        ])
-        with patch.object(plan, 'command', return_value=refs) as remote, patch.object(plan, 'api') as api:
-            self.assertEqual(plan.latest_upstream_tag(), 'v0.6.10')
-        remote.assert_called_once_with('git', 'ls-remote', '--tags', '--refs',
-                                       'https://github.com/mmwx-group/meowC.git')
-        api.assert_not_called()
+class UpstreamReleaseTests(unittest.TestCase):
+    def test_selects_highest_published_stable_release(self):
+        releases = [
+            {'tag_name': 'v0.6.9', 'draft': False, 'prerelease': False},
+            {'tag_name': 'v0.6.10', 'draft': False, 'prerelease': False},
+            {'tag_name': 'v0.6.11', 'draft': True, 'prerelease': False},
+            {'tag_name': 'v0.7.0', 'draft': False, 'prerelease': True},
+            {'tag_name': 'v1.0.0-rc1', 'draft': False, 'prerelease': False},
+        ]
+        with patch.object(plan, 'api', return_value=releases) as api:
+            self.assertEqual(plan.latest_upstream_release(), 'v0.6.10')
+        api.assert_called_once_with('repos/mmwx-group/meowC/releases?per_page=100')
 
-    def test_accepts_numeric_tags_without_v_prefix(self):
-        with patch.object(plan, 'command', return_value=f'{"a" * 40}\trefs/tags/1.2.3'):
-            self.assertEqual(plan.latest_upstream_tag(), '1.2.3')
+    def test_accepts_release_without_v_prefix(self):
+        releases = [{'tag_name': '1.2.3', 'draft': False, 'prerelease': False}]
+        with patch.object(plan, 'api', return_value=releases):
+            self.assertEqual(plan.latest_upstream_release(), '1.2.3')
 
-    def test_fails_clearly_without_version_tags(self):
-        with patch.object(plan, 'command', return_value=f'{"a" * 40}\trefs/tags/nightly'):
-            with self.assertRaisesRegex(ValueError, 'No upstream version tags'):
-                plan.latest_upstream_tag()
+    def test_fails_clearly_without_published_stable_releases(self):
+        with patch.object(plan, 'api', return_value=[]):
+            with self.assertRaisesRegex(ValueError, 'No published stable upstream releases'):
+                plan.latest_upstream_release()
+
+    def test_automatic_selection_waits_instead_of_publishing_older_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'config').mkdir()
+            (root / 'config/branding.json').write_text(json.dumps({
+                'channel': 'beta', 'repository': 'https://github.com/owner/repo',
+            }))
+            (root / 'upstream.lock').write_text(json.dumps({'tag': 'v0.6.7', 'sha': 'a' * 40}))
+            previous = {'ref': 'v0.6.8', 'sha': 'b' * 40, 'channel': 'beta',
+                        'fingerprint': 'old', 'recipe': 'c' * 40}
+
+            def command(*args):
+                if args[:3] == ('git', 'ls-tree', 'HEAD'):
+                    return 'tree'
+                if args[:3] == ('git', 'rev-parse', 'HEAD'):
+                    return 'd' * 40
+                if args[:3] == ('gh', 'release', 'list'):
+                    return json.dumps([{'tagName': 'v1.0.46-beta', 'isDraft': False, 'isPrerelease': True}])
+                if args[:3] == ('gh', 'release', 'download') and 'build.json' in args:
+                    return json.dumps(previous)
+                self.fail(f'Unexpected command {args}')
+
+            old_cwd = Path.cwd()
+            os.chdir(root)
+            try:
+                with patch.dict(os.environ, {'UPSTREAM_REF': '', 'CHANNEL': 'beta', 'FORCE': 'true',
+                                             'GITHUB_REPOSITORY': 'owner/repo', 'GITHUB_RUN_NUMBER': '47',
+                                             'GITHUB_STEP_SUMMARY': str(root / 'summary.md'),
+                                             'GITHUB_OUTPUT': str(root / 'outputs')}), \
+                     patch.object(plan, 'latest_upstream_release', return_value='v0.6.7'), \
+                     patch.object(plan, 'api', return_value={'sha': 'a' * 40}), \
+                     patch.object(plan, 'command', side_effect=command), \
+                     contextlib.redirect_stdout(io.StringIO()):
+                    plan.main()
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(json.loads((root / 'build.json').read_text())['required'], 'false')
+            self.assertIn('等待上游正式 Release', (root / 'summary.md').read_text())
 
 
 class UpstreamTrackingTests(unittest.TestCase):

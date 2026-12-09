@@ -1,5 +1,5 @@
-"""Resolve upstream version tags and derive a reproducible build identity.
-[INPUT] Upstream tags, tracked customization tree and published channel state.
+"""Resolve official upstream releases and derive a reproducible build identity.
+[INPUT] Published upstream releases, tracked customization tree and published channel state.
 [OUTPUT] Build identity and release notes in build.json, plus Actions outputs and summary.
 [POS] First stage of the build workflow.
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -61,17 +61,18 @@ def api(path):
     return json.loads(command('gh', 'api', path))
 
 
-def latest_upstream_tag():
-    refs = command('git', 'ls-remote', '--tags', '--refs', f'https://github.com/{UPSTREAM}.git')
-    versions = []
-    for line in refs.splitlines():
-        sha, ref = line.split()
-        match = re.fullmatch(r'refs/tags/(v?(\d+)\.(\d+)\.(\d+))', ref)
-        if match and re.fullmatch('[a-fA-F0-9]{40}', sha):
-            versions.append((tuple(map(int, match.groups()[1:])), match[1]))
-    if not versions:
-        raise ValueError('No upstream version tags found')
-    return max(versions)[1]
+def upstream_version(ref):
+    match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', ref)
+    return tuple(map(int, match.groups())) if match else None
+
+
+def latest_upstream_release():
+    releases = api(f'repos/{UPSTREAM}/releases?per_page=100')
+    candidates = [(upstream_version(r['tag_name']), r['tag_name']) for r in releases
+                  if not r['draft'] and not r['prerelease'] and upstream_version(r['tag_name'])]
+    if not candidates:
+        raise ValueError('No published stable upstream releases found')
+    return max(candidates)[1]
 
 
 def release_notes(previous, ref, sha):
@@ -104,8 +105,9 @@ def main():
     if channel not in ('stable', 'beta'):
         raise ValueError('Invalid channel')
     ref = os.getenv('UPSTREAM_REF')
+    automatic = not ref
     if not ref:
-        ref = latest_upstream_tag()
+        ref = latest_upstream_release()
     if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}', ref):
         raise ValueError('Expected a tag or full commit SHA')
     if not re.fullmatch('[a-fA-F0-9]{40}', ref):
@@ -136,6 +138,10 @@ def main():
                 if result.returncode not in (0, 1): raise RuntimeError('Cannot compare release recipes')
                 required = result.returncode == 1
     required = required or os.getenv('FORCE') == 'true'
+    waiting_for_release = bool(automatic and previous and upstream_version(previous['ref'])
+                               and upstream_version(ref) < upstream_version(previous['ref']))
+    if waiting_for_release:
+        required = False
     n = int(os.environ['GITHUB_RUN_NUMBER'])
     version = f'1.0.{n}'
     data = dict(ref=ref, sha=sha, channel=channel, fingerprint=fingerprint, build=n, version=version,
@@ -153,7 +159,9 @@ def main():
     if os.getenv('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
             summary.write(f"## 上游检查结果\n\n选中版本 `{ref}`，提交 `{sha}`。\n\n")
-            if required:
+            if waiting_for_release:
+                summary.write(f"已发布安装包基于 `{previous['ref']}`，等待上游正式 Release 达到该版本或更高版本，本次跳过编译。\n")
+            elif required:
                 summary.write(f"将编译并发布 `{data['tag']}`。\n\n")
                 summary.writelines(f'- {note}\n' for note in notes)
             else:

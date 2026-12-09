@@ -1,4 +1,4 @@
-# [INPUT]: Upstream version tags and the tracked customization recipe.
+# [INPUT]: Official upstream releases and the tracked customization recipe.
 # [OUTPUT]: Build plan with release notes and verified MeowX releases.
 # [POS]: Resolves changes before preparing and compiling the application.
 name: Track, build and publish MeowX
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 上游 tag 或完整提交 SHA（留空选择最新 vX.Y.Z 标签）
+        description: 上游 tag 或完整提交 SHA（留空选择最新正式 Release）
         type: string
       channel:
         description: Channel override

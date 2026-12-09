@@ -2,7 +2,7 @@
 
 这是一个构建覆盖层。它在构建时固定拉取 `mmwx-group/meowC` 的上游提交，应用品牌资源与最小补丁，再构建独立的 Android 和 Windows 客户端。
 
-Windows 和 Android 发布覆盖层的已审查基线为 `v0.6.7`，提交 `c03acde4926f04641da17023c802a932d6124768`。每日检查按版本数字选择最新上游 `vX.Y.Z` 标签，并固定当次构建的提交。支持不带 `v` 的版本标签，忽略 beta、rc 等后缀标签。上游标签发布后即可触发编译，无需等待对应的 GitHub Release。鸿蒙源码已从主项目维护范围移除。上游许可证为 GPL-3.0，发布源码包包含实际构建所需的上游源码、子模块与定制文件。
+Windows 和 Android 发布覆盖层的已审查基线为 `v0.6.7`，提交 `c03acde4926f04641da17023c802a932d6124768`。每日检查选择最新上游正式 GitHub Release，并固定当次构建的提交。自动检测忽略草稿、预发布及只有标签的版本。已发布客户端所用源码版本领先于上游正式 Release 时，自动任务等待正式 Release 追上，避免发布较旧源码。鸿蒙源码已从主项目维护范围移除。上游许可证为 GPL-3.0，发布源码包包含实际构建所需的上游源码、子模块与定制文件。
 
 ## 本地检查
 
@@ -43,7 +43,7 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 ## 构建和恢复
 
-Actions 每日 UTC 19:23 检查版本标签，并响应构建输入的变更。GitHub 定时任务实际启动时间会受队列影响。需要手动编译时，进入 **Actions → Track, build and publish MeowX → Run workflow**，分支选 `main`。`ref` 可指定上游 tag，留空自动选最新 `vX.Y.Z` 标签。`channel` 选 `beta` 发布测试版，留空使用 `config/branding.json` 的默认渠道。`force` 默认不勾选。勾选后会重新编译本次选中的源码版本。Actions 摘要记录选中的标签、提交和跳过编译的原因。GitHub 默认令牌负责发布。独立的 COS 镜像任务复用 `cloud-rules-sync` 中的上传配置。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
+Actions 每日 UTC 19:23 检查正式 Release，并响应构建输入的变更。GitHub 定时任务实际启动时间会受队列影响。需要手动编译时，进入 **Actions → Track, build and publish MeowX → Run workflow**，分支选 `main`。`ref` 可手动指定上游 tag 或完整提交 SHA，留空自动选最新正式 Release。`channel` 选 `beta` 发布测试版，留空使用 `config/branding.json` 的默认渠道。`force` 默认不勾选。勾选后会重新编译本次选中的源码版本。自动选择仍保护已发布的较新上游源码，明确指定 `ref` 时按指定版本构建。Actions 摘要记录选中的标签、提交和跳过编译的原因。GitHub 默认令牌负责发布。独立的 COS 镜像任务复用 `cloud-rules-sync` 中的上传配置。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
 
 请备份 Android 发布 JKS 和对应密码。已安装 `testkey` 旧版的用户需先备份配置、卸载旧版并安装固定签名版。从固定签名版起可覆盖升级。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
 
