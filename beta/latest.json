@@ -2,47 +2,53 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.46",
-      "build": "46",
-      "releasedAt": "2026-12-09T20:15:00Z",
+      "version": "1.0.47",
+      "build": "47",
+      "releasedAt": "2026-12-10T08:42:03Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.46-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.46-beta/MeowX-1.0.46-android-arm64-v8a.apk",
-          "size": 68876162,
-          "sha256": "f43fa98eb66c40aa75618c91a64f3cc5f5bf41ae2b7555474996c66284dc8621"
+          "name": "MeowX-1.0.47-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.47-beta/MeowX-1.0.47-android-arm64-v8a.apk",
+          "size": 68876160,
+          "sha256": "93050e4e220fec869fb2b5158f80d663ea8ba83a0779a94a0caaa35eaa0e73e7"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.46-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.46-beta/MeowX-1.0.46-android-universal.apk",
-          "size": 151755164,
-          "sha256": "443fde483ccc23c8f71848bd126ef5ff67d41f966c60d8d7076491dda852e565"
+          "name": "MeowX-1.0.47-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.47-beta/MeowX-1.0.47-android-universal.apk",
+          "size": 151755160,
+          "sha256": "f482b3ae9101f96936b6453da6825c67b606af8da213f16afa71b10111a81e9e"
         }
       ]
     },
     "windows": {
-      "version": "1.0.46",
-      "build": "46",
-      "releasedAt": "2026-12-09T20:15:00Z",
+      "version": "1.0.47",
+      "build": "47",
+      "releasedAt": "2026-12-10T08:42:03Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.46-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.46-beta/MeowX-1.0.46-windows-amd64-setup.exe",
-          "size": 51397561,
-          "sha256": "4dc1b13ab00bca8f8034a49c1f575001a92e3c0811251e342fdd6d5093a61132"
+          "name": "MeowX-1.0.47-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.47-beta/MeowX-1.0.47-windows-amd64-setup.exe",
+          "size": 51390634,
+          "sha256": "3f48375f249aa940d2d685bf70b134c2278b4737fc83ab7b254ac7f0de4fc019"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-09T20:15:00Z",
+  "updatedAt": "2026-12-10T08:42:03Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.47",
+      "items": [
+        "定制 · 更新定制配置与构建流程"
+      ]
+    },
     {
       "version": "1.0.46",
       "items": [
