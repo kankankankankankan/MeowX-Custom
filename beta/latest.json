@@ -2,74 +2,51 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.47",
-      "build": "47",
-      "releasedAt": "2026-12-10T08:42:03Z",
+      "version": "1.0.54",
+      "build": "54",
+      "releasedAt": "2026-12-16T10:47:15Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.47-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.47-beta/MeowX-1.0.47-android-arm64-v8a.apk",
-          "size": 68876160,
-          "sha256": "93050e4e220fec869fb2b5158f80d663ea8ba83a0779a94a0caaa35eaa0e73e7"
+          "name": "MeowX-1.0.54-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.54-beta/MeowX-1.0.54-android-arm64-v8a.apk",
+          "size": 68891368,
+          "sha256": "770af79b076f9dbe2415271f3ace3bb9e3997b24bd70d18f90e7f6f28ea4ef64"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.47-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.47-beta/MeowX-1.0.47-android-universal.apk",
-          "size": 151755160,
-          "sha256": "f482b3ae9101f96936b6453da6825c67b606af8da213f16afa71b10111a81e9e"
+          "name": "MeowX-1.0.54-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.54-beta/MeowX-1.0.54-android-universal.apk",
+          "size": 151799068,
+          "sha256": "5d35ef8803a62f85791c5b988213a7cb6cc54add8b9a39c87e975478c6341c40"
         }
       ]
     },
     "windows": {
-      "version": "1.0.47",
-      "build": "47",
-      "releasedAt": "2026-12-10T08:42:03Z",
+      "version": "1.0.54",
+      "build": "54",
+      "releasedAt": "2026-12-16T10:47:15Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.47-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.47-beta/MeowX-1.0.47-windows-amd64-setup.exe",
-          "size": 51390634,
-          "sha256": "3f48375f249aa940d2d685bf70b134c2278b4737fc83ab7b254ac7f0de4fc019"
+          "name": "MeowX-1.0.54-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.54-beta/MeowX-1.0.54-windows-amd64-setup.exe",
+          "size": 51404710,
+          "sha256": "01d9211f908f256f39f49bd6dafeb0e13649acc4ce8d3eb28b7bd6089cd5d19f"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-10T08:42:03Z",
+  "updatedAt": "2026-12-16T10:47:15Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
     {
-      "version": "1.0.47",
+      "version": "1.0.54",
       "items": [
-        "定制 · 更新定制配置与构建流程"
-      ]
-    },
-    {
-      "version": "1.0.46",
-      "items": [
-        "上游 MeowX 从 v0.6.7 更新到 v0.6.8。",
-        "上游 · 修复 DNS 覆写继承无效 IPv4 上游导致的节点解析问题",
-        "上游 · ⬆️ core: Go 内核升到 meowx-core v0.6.1 —— TUN 描述符打开时原子设置 O_CLOEXEC，订阅回调等 exec 出去的子进程不再继承",
-        "上游 · ✨ feat: 登录可填用户入口地址 —— 地址可以是用户网页入口（带端口、路径前缀，如 users.example.com:8443/mmw/login?next=…），接口按它的域名、端口与前缀走；扫码与手填共用同一套解析；主控证书缓存按「域名:端口」区分；主控在兑换前拒绝旧密钥（400 bad envelope）时重取证书、密钥变了就重发一次；反代回网页时报清楚是哪个地址",
-        "上游 · 🔖 release: Mihomo 内核版 0.6.8+60",
-        "定制 · 更新定制配置与构建流程"
-      ]
-    },
-    {
-      "version": "1.0.41",
-      "items": [
-        "定制 · 更新定制配置与构建流程"
-      ]
-    },
-    {
-      "version": "1.0.40",
-      "items": [
-        "上游 MeowX 从 v0.6.6 更新到 v0.6.7。",
+        "上游 MeowX 从 v0.6.6 更新到 v0.7.0。",
         "上游 · Linux 冒烟测试：窗口顶上加了窗口栏后免责声明下移 20px，「同意」的点击坐标跟着改（0.6.6 amd64 因此点空、深链转发判失败）",
         "上游 · 🛠️ fix: 自动上报主控客户端 IP 白名单 (#1982)",
         "上游 · ✨ feat: 适配手机与桌面端跨订阅链式代理",
@@ -77,12 +54,29 @@
         "上游 · 🔖 release: Mihomo 内核版 0.6.7+59",
         "上游 · 🧪 test: 稳定定时上报用例并更新链式代理测试",
         "上游 · 🧪 test: 在检查挂起计时器前清理白名单定时任务",
-        "定制 · 更新定制配置与构建流程"
-      ]
-    },
-    {
-      "version": "1.0.38",
-      "items": [
+        "上游 · 修复 DNS 覆写继承无效 IPv4 上游导致的节点解析问题",
+        "上游 · ⬆️ core: Go 内核升到 meowx-core v0.6.1 —— TUN 描述符打开时原子设置 O_CLOEXEC，订阅回调等 exec 出去的子进程不再继承",
+        "上游 · ✨ feat: 登录可填用户入口地址 —— 地址可以是用户网页入口（带端口、路径前缀，如 users.example.com:8443/mmw/login?next=…），接口按它的域名、端口与前缀走；扫码与手填共用同一套解析；主控证书缓存按「域名:端口」区分；主控在兑换前拒绝旧密钥（400 bad envelope）时重取证书、密钥变了就重发一次；反代回网页时报清楚是哪个地址",
+        "上游 · 🔖 release: Mihomo 内核版 0.6.8+60",
+        "上游 · po0 服务器页：主控登记的 po0 可在本机修改（地址 / token / 槽位 / 单台开关），可一键恢复主控配置，不回写主控",
+        "上游 · 💄 style: 节点页组卡的展开钮改成和测速钮同一种胶囊（44×30、同底色，展开只转箭头），与 iOS 一致",
+        "上游 · 🛠️ fix: 节点页列表布局的组卡在窄屏 + 大字号下溢出 —— 展开钮从 36 的圆钮换成 44 宽的胶囊后，320 宽 × 1.4 倍字号时类型徽标比组名那一行还宽 5 像素（test/meowx/pages/proxies_page_test.dart「组卡收起，点开后接…」失败）；放不下时类型徽标整体缩小，别的宽度下不变",
+        "上游 · ✨ feat: 组卡「当前选中」后面也画喵窝小标（点开看链路），同 MeowX iOS 与 Rust 内核版 —— 以前只在节点格里画，组卡只有回程奖牌与解锁徽标",
+        "上游 · ✨ feat: 节点页同步 iOS 今天定下的节点格 —— 回程 + 解锁合成一颗信息按钮，延迟位置按档位 / 屏宽，手机不列紧凑档，节点小标可逐项关",
+        "上游 · ✨ feat: 组卡当前节点后面也画转发链入口小标 —— 同 iOS（喵窝 → 入口 → 信息按钮），点开看入口 / 管理员选入口，受「节点小标」开关管",
+        "上游 · 💄 style: 解锁明细头行那把锁的颜色改成和 iOS、信息按钮同一套 —— 全部解锁金、部分解锁绿、没有解锁灰",
+        "上游 · 🔖 release: Mihomo 内核版 0.6.9+61",
+        "上游 · 👷 ci: Windows 打包前确认有 unzip —— windows-2022 托管机上 flutter-action 报 unzip: command not found（12-09 还正常，重跑同样失败），没有就用 choco 装一个",
+        "上游 · 🛠️ fix: 安卓底栏点击、拖动和快滑遵循触感反馈开关 (#1451)",
+        "上游 · 🛠️ fix: 拉订阅经本机代理读取超时后仍尝试直连 (#1498)",
+        "上游 · 合并 feat/po0-panel-override：主控下发的 po0 可在本机修改（地址 / token / 槽位 / 单台开关），可一键恢复主控配置",
+        "上游 · ✨ feat: 外观加「切页动画」开关（缺省开），关掉后切换底栏 / 侧栏 Tab 不再左右平推、直接换页（同系统默认）",
+        "上游 · 💄 style: 手机上加回紧凑档（三列）—— 12-13 一度拿掉，用户说有的客户喜欢三列；延迟同标准档放右下角，同 iOS",
+        "上游 · 💄 style: 节点视图里的「链式代理」挪到最下面",
+        "上游 · 合并 feat/phone-compact：手机上加回紧凑档（三列，延迟放右下角同标准档）；节点视图里的「链式代理」挪到最下面",
+        "上游 · 合并 feat/disable-tab-animation：外观加「切页动画」开关（缺省开），关掉后切换底栏 / 侧栏 Tab 直接换页",
+        "上游 · 🧪 test: 自定义主题色用例先把色块滚进视口再点 —— 外观里多了「切页动画」一行，主题色那排色块被挤到 412×892 视口下沿外面（点在 y=917），tap 落空、取色页没打开",
+        "上游 · 🔖 release: Mihomo 内核版 0.7.0+62",
         "定制 · 更新定制配置与构建流程"
       ]
     },
