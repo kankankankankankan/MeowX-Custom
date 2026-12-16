@@ -156,6 +156,14 @@ class UpstreamTrackingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "tag and source version differ"):
             self.prepare_until_updater("v9.9.9")
 
+    def test_contracts_exclude_unused_upstream_workflows(self):
+        lock_path = Path(__file__).resolve().parents[1] / "upstream.lock"
+        lock = json.loads(lock_path.read_text())
+        workflow_contracts = [
+            name for name in lock["contracts"] if name.startswith(".github/workflows/")
+        ]
+        self.assertEqual(workflow_contracts, [])
+
 
 if __name__ == "__main__":
     unittest.main()
