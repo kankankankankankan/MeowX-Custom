@@ -2,47 +2,62 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.54",
-      "build": "54",
-      "releasedAt": "2026-12-16T10:47:15Z",
+      "version": "1.0.56",
+      "build": "56",
+      "releasedAt": "2026-12-17T23:08:14Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.54-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.54-beta/MeowX-1.0.54-android-arm64-v8a.apk",
-          "size": 68891368,
-          "sha256": "770af79b076f9dbe2415271f3ace3bb9e3997b24bd70d18f90e7f6f28ea4ef64"
+          "name": "MeowX-1.0.56-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.56-beta/MeowX-1.0.56-android-arm64-v8a.apk",
+          "size": 68905220,
+          "sha256": "a06263dadff8a96479eb45e0fecdc83194adcae1cb5b1b71f1b26fd21dac3144"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.54-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.54-beta/MeowX-1.0.54-android-universal.apk",
-          "size": 151799068,
-          "sha256": "5d35ef8803a62f85791c5b988213a7cb6cc54add8b9a39c87e975478c6341c40"
+          "name": "MeowX-1.0.56-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.56-beta/MeowX-1.0.56-android-universal.apk",
+          "size": 151850462,
+          "sha256": "4aed431f92bdef9634559c598a71640e6d2b3f2bf698caf194360afc0624d89c"
         }
       ]
     },
     "windows": {
-      "version": "1.0.54",
-      "build": "54",
-      "releasedAt": "2026-12-16T10:47:15Z",
+      "version": "1.0.56",
+      "build": "56",
+      "releasedAt": "2026-12-17T23:08:14Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.54-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.54-beta/MeowX-1.0.54-windows-amd64-setup.exe",
-          "size": 51404710,
-          "sha256": "01d9211f908f256f39f49bd6dafeb0e13649acc4ce8d3eb28b7bd6089cd5d19f"
+          "name": "MeowX-1.0.56-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.56-beta/MeowX-1.0.56-windows-amd64-setup.exe",
+          "size": 51410491,
+          "sha256": "21da014e1df36cf7b1e1f6f284a7d210a94807562106a79153223ffdce7786e9"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-16T10:47:15Z",
+  "updatedAt": "2026-12-17T23:08:14Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.56",
+      "items": [
+        "上游 MeowX 从 v0.7.0 更新到 v0.7.1。",
+        "上游 · ✨ feat: 启动后自动给全部节点测一次延迟，节点页打开就有数字",
+        "上游 · 🐛 fix: po0 上报日志的 token 脱敏也认查询串 token= 与散落的 pgnfw_…",
+        "上游 · ✨ feat: po0 加白接口可选 v1 / v2（规格 MeowX 仓库 Design/po0-v2-clients.md）",
+        "上游 · 🛠️ fix: 批量测速在发请求之前排队，正常节点不再被误判成超时",
+        "上游 · 🔀 merge: 合入 fix/delay-test-queue（批量测速排队，正常节点不再误判超时）",
+        "上游 · 📝 docs: 启动自动测速的注释跟上批量测速的改动",
+        "上游 · po0 v2：应答原文不再记日志，补真实应答的判定用例",
+        "上游 · 🔀 merge: 合入启动后自动测速、批量测速排队修复与 po0 v2；内核指到 meowx-core v0.6.3",
+        "上游 · 🔖 release: Mihomo 内核版 0.7.1+63"
+      ]
+    },
     {
       "version": "1.0.54",
       "items": [
