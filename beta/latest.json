@@ -2,47 +2,56 @@
   "channel": "beta",
   "platforms": {
     "android": {
-      "version": "1.0.59",
-      "build": "59",
-      "releasedAt": "2026-12-20T08:57:48Z",
+      "version": "1.0.60",
+      "build": "60",
+      "releasedAt": "2026-12-20T22:48:44Z",
       "files": [
         {
           "kind": "apk",
           "arch": "arm64-v8a",
-          "name": "MeowX-1.0.59-android-arm64-v8a.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.59-beta/MeowX-1.0.59-android-arm64-v8a.apk",
-          "size": 68908924,
-          "sha256": "41a2e1889054f0b4f1fcbc77c9d5d1f3e7dcc9f6b4a30fc811c47b7287820faf"
+          "name": "MeowX-1.0.60-android-arm64-v8a.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.60-beta/MeowX-1.0.60-android-arm64-v8a.apk",
+          "size": 68933701,
+          "sha256": "c15ff08cfc9eee31b9ef0406b80385e18f6e7c6864c62e2b2c94a633f39fdfe1"
         },
         {
           "kind": "apk",
           "arch": "universal",
-          "name": "MeowX-1.0.59-android-universal.apk",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.59-beta/MeowX-1.0.59-android-universal.apk",
-          "size": 151866664,
-          "sha256": "1876d753f8c5e8fd8f79c3b1e6b0c7ed47f2ae23e61a959f15b7103d63316e97"
+          "name": "MeowX-1.0.60-android-universal.apk",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.60-beta/MeowX-1.0.60-android-universal.apk",
+          "size": 151941344,
+          "sha256": "16b4ef9f85446f521db357499167a7a4ee47cba98450300f71596294204f7c8f"
         }
       ]
     },
     "windows": {
-      "version": "1.0.59",
-      "build": "59",
-      "releasedAt": "2026-12-20T08:57:48Z",
+      "version": "1.0.60",
+      "build": "60",
+      "releasedAt": "2026-12-20T22:48:44Z",
       "files": [
         {
           "kind": "setup",
           "arch": "amd64",
-          "name": "MeowX-1.0.59-windows-amd64-setup.exe",
-          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.59-beta/MeowX-1.0.59-windows-amd64-setup.exe",
-          "size": 51415785,
-          "sha256": "3a179db9227abcbcc16e700ffd73ce91bda10fa5f2bd587a0be4fb7b1b44a764"
+          "name": "MeowX-1.0.60-windows-amd64-setup.exe",
+          "url": "https://github.com/kankankankankankan/MeowX-Custom/releases/download/v1.0.60-beta/MeowX-1.0.60-windows-amd64-setup.exe",
+          "size": 51432868,
+          "sha256": "2939f5e5e5648b46720790b1e83ed4d348454c165019c7769cd0974a81140516"
         }
       ]
     }
   },
-  "updatedAt": "2026-12-20T08:57:48Z",
+  "updatedAt": "2026-12-20T22:48:44Z",
   "updateUrl": "https://client.yesageek.com/tools/meowx-custom/beta/latest.json",
   "changes": [
+    {
+      "version": "1.0.60",
+      "items": [
+        "上游 MeowX 从 v0.7.2 更新到 v0.7.3。",
+        "上游 · ✨ feat: 配置总览页（「我的 › 订阅 › 查看配置」，内容对齐 iOS，版式按 M3）",
+        "上游 · 🛠️ fix: 连不上主控时显示真正的原因，加密 DNS 兜底只试新地址",
+        "上游 · 🔖 release: Mihomo 内核版 0.7.3+65"
+      ]
+    },
     {
       "version": "1.0.59",
       "items": [
