@@ -12,19 +12,15 @@ channel=$(jq -er .channel "$plan")
 package=$(jq -er .packageName config/branding.json)
 mkdir dist
 cp bundles/windows/*.exe bundles/android/*.apk bundles/android-universal/*.apk dist/
-mv bundles/source/source.tar.gz "dist/$tag-source.tar.gz"
-tar -xzOf "dist/$tag-source.tar.gz" ./customization/build.json > dist/build.json
 python3 scripts/manifest.py dist "$version" "$build" "$tag" "$channel" --plan "$plan"
-cp LICENSE licenses/Wintun.txt dist/
-(cd dist && sha256sum * > ../SHA256SUMS)
-mv SHA256SUMS dist/
 upref=$(jq -er .ref "$plan")
 sha=$(jq -er .sha "$plan")
 fingerprint=$(jq -er .fingerprint "$plan")
+metadata=$(jq -c '{ref,sha,channel,fingerprint,build,version,tag,recipe}' "$plan")
 cat > release-notes.md <<EOF
 $package ${version}（${channel}），基于 [mmwx-group/meowC $upref](https://github.com/mmwx-group/meowC/commit/$sha) 构建。
 
-提供 Windows AMD64 安装包、Android ARM64 和通用 APK。Android APK 使用固定发布证书。使用标记为 testkey 的旧 APK 时，请先备份设置，卸载旧版，再安装此版本。Windows 程序尚无商业 Authenticode 签名。源码包包含定制源码、固定的代理核心、许可声明和构建配置。
+提供 Windows AMD64 安装包、Android ARM64 和通用 APK。Android APK 使用固定发布证书。使用标记为 testkey 的旧 APK 时，请先备份设置，卸载旧版，再安装此版本。Windows 程序尚无商业 Authenticode 签名。
 
 [上游更新](https://github.com/mmwx-group/meowC/releases/tag/$upref) · [构建日志](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
@@ -33,6 +29,7 @@ $package ${version}（${channel}），基于 [mmwx-group/meowC $upref](https://g
 $(jq -r '.notes[] | "- " + .' "$plan")
 
 <!-- build-fingerprint=$fingerprint -->
+<!-- build-metadata=$metadata -->
 EOF
 args=(--draft --target "$GITHUB_SHA" --title "$package $tag" --notes-file release-notes.md)
 if [[ $channel == beta ]]; then args+=(--prerelease); fi

@@ -24,6 +24,16 @@ class StopPreparation(Exception):
 
 
 class UpstreamReleaseTests(unittest.TestCase):
+    def test_release_metadata_reads_release_body_before_legacy_asset(self):
+        body = '<!-- build-metadata={"ref":"v0.7.0","sha":"a"} -->'
+        with patch.object(plan, 'command', return_value=body) as command:
+            metadata = plan.release_metadata('v1.0.54-beta', 'owner/repo')
+        self.assertEqual(metadata['ref'], 'v0.7.0')
+        command.assert_called_once_with(
+            'gh', 'release', 'view', 'v1.0.54-beta', '--repo', 'owner/repo',
+            '--json', 'body', '--jq', '.body',
+        )
+
     def test_selects_highest_published_stable_release(self):
         releases = [
             {'tag_name': 'v0.6.9', 'draft': False, 'prerelease': False},
@@ -66,6 +76,8 @@ class UpstreamReleaseTests(unittest.TestCase):
                     return json.dumps([{'tagName': 'v1.0.46-beta', 'isDraft': False, 'isPrerelease': True}])
                 if args[:3] == ('gh', 'release', 'download') and 'build.json' in args:
                     return json.dumps(previous)
+                if args[:3] == ('gh', 'release', 'view'):
+                    return ''
                 self.fail(f'Unexpected command {args}')
 
             old_cwd = Path.cwd()

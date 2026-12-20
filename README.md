@@ -35,20 +35,20 @@ Beta 和稳定渠道使用同一把固定 Android 发布密钥。配置 `KEYSTOR
 
 「我的」账户卡在未登录时显示品牌头像。登录后显示主控返回的昵称和个人头像，头像缺失或加载失败时显示昵称首字，昵称缺失时显示账户图标。切换头像地址会重建显示状态，避免保留上一张头像。个人资料沿用主控登录应答与现有的手动刷新接口。
 
-`channel` 默认 `beta`。客户端通过 `updateUrl` 读取 COS CDN 的 `tools/meowx-custom/{channel}/latest.json`，并从同一前缀的 `releases/` 下载版本化安装包。`updateUrl` 支持 HTTPS 地址和 `{channel}` 占位符。原更新地址已撤下时，旧版客户端需手动安装新版一次，之后从 `tools/` 检查更新。GitHub 保留各版本完整源码。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，发布详情的 `build.json` 记录对应上游版本、提交和核心提交。
+`channel` 默认 `beta`。客户端通过 `updateUrl` 读取公开更新清单，并从清单提供的地址下载版本化安装包。`updateUrl` 支持 HTTPS 地址和 `{channel}` 占位符。原更新地址已撤下时，旧版客户端需手动安装新版一次。首次发布为 prerelease。测试和正式包共用单调递增的构建序号。定制版本采用 `1.0.<Actions 运行序号>`，构建元数据保存在 GitHub Release 说明中。
 
 编译前比较同渠道上次发布记录中的上游和定制提交，将更新说明写入 Actions 摘要。发布时将本次说明写入 GitHub Release，将版本历史写入 `latest.json` 的 `changes`。客户端在「发现新版本」弹窗中按版本显示高于当前版本的条目。接入功能之前的历史清单允许缺少 `changes`。
 
-发布后检查 CDN 清单的 `Content-Type` 为 `application/json`。`1.0.13` 至 `1.0.15` 收到 `text/plain` 时会把清单当成字符串，误报已是最新版。客户端现在直接解析响应正文中的 JSON，格式错误时显示检查失败。
+发布后检查更新清单的 `Content-Type` 为 `application/json`。客户端直接解析响应正文中的 JSON，格式错误时显示检查失败。
 
 ## 构建和恢复
 
-Actions 每日 UTC 19:23 检查正式 Release，并响应构建输入的变更。GitHub 定时任务实际启动时间会受队列影响。需要手动编译时，进入 **Actions → Track, build and publish MeowX → Run workflow**，分支选 `main`。`ref` 可手动指定上游 tag 或完整提交 SHA，留空自动选最新正式 Release。`channel` 选 `beta` 发布测试版，留空使用 `config/branding.json` 的默认渠道。`force` 默认不勾选。勾选后会重新编译本次选中的源码版本。自动选择仍保护已发布的较新上游源码，明确指定 `ref` 时按指定版本构建。Actions 摘要记录选中的标签、提交和跳过编译的原因。GitHub 默认令牌负责发布。独立的 COS 镜像任务复用 `cloud-rules-sync` 中的上传配置。标准公开仓库 runner 编译，临时 artifacts 保留 3 天，缓存由 GitHub 自动回收。
+Actions 每日检查正式 Release，并响应构建输入的变更。需要手动编译时，进入 **Actions → Track, build and publish MeowX → Run workflow**，分支选 `main`。`ref` 可手动指定上游 tag 或完整提交 SHA，留空自动选最新正式 Release。`channel` 选 `beta` 发布测试版，留空使用 `config/branding.json` 的默认渠道。`force` 默认不勾选。勾选后会重新编译本次选中的源码版本。自动选择仍保护已发布的较新上游源码，明确指定 `ref` 时按指定版本构建。Actions 摘要记录选中的标签、提交和跳过编译的原因。
 
 请备份 Android 发布 JKS 和对应密码。已安装 `testkey` 旧版的用户需先备份配置、卸载旧版并安装固定签名版。从固定签名版起可覆盖升级。Windows 安装包保留上游核心哈希校验，尚无商业签名，SmartScreen 可能提示未知发布者。
 
-编译或补丁失败时查看失败步骤与 `upstream.lock` 中对应契约，修正后重新运行。客户端可继续使用已有安装。需要撤回一条测试更新时，将 `channels` 分支的 `beta/latest.json` 恢复至上一条已验证清单。更新器只安装更高版本，恢复已安装版本须使用备份与已验证的旧安装包。COS 镜像从已公开的 Release 读取清单，上传并重新校验安装包后更新对应渠道。CDN 清单要求实时校验，安装包按版本缓存。
+编译或补丁失败时查看失败步骤与 `upstream.lock` 中对应契约，修正后重新运行。客户端可继续使用已有安装。需要撤回一条测试更新时，将 `channels` 分支的 `beta/latest.json` 恢复至上一条已验证清单。更新器只安装更高版本，恢复已安装版本须使用备份与已验证的旧安装包。
 
-后续发布提供 Android ARM64、通用 APK 和 Windows AMD64 安装包，更新清单包含 Android 与 Windows。云同步兼容历史三平台清单。
+后续发布提供 Android ARM64、通用 APK 和 Windows AMD64 安装包，更新清单包含 Android 与 Windows。Release 页面只保留安装包和更新清单，构建元数据保存在 Release 说明中。
 
 Windows 安装器在静默卸载时保留用户数据。交互卸载仍询问是否删除。安装器统一目录末尾分隔符后比较路径，迁移时先复制数据，安装成功后才清理旧文件。复制失败时保留原程序及源数据。旧文件被占用而清理失败时写入日志。现有自定义安装目录继续使用，`MeowXCustom` 目录迁移到同级 `MeowX`。在线更新显式传入安装目录与 `installer.log` 路径，安装成功后启动目标程序。失败时保留安装包和日志。Windows 冒烟测试执行客户端生成的更新脚本，验证真实注册表路径末尾带 `\` 的连续覆盖升级，再验证文件占用导致迁移失败时保留原程序和数据，以及解除占用后的重试。

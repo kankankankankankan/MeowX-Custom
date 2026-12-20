@@ -57,6 +57,18 @@ def command(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
+def release_metadata(tag, repo):
+    body = command('gh', 'release', 'view', tag, '--repo', repo, '--json', 'body', '--jq', '.body')
+    match = re.search(r'<!--\s*build-metadata=(\{.*?\})\s*-->', body, re.DOTALL)
+    if match:
+        return json.loads(match.group(1))
+    try:
+        return json.loads(command('gh', 'release', 'download', tag, '--repo', repo,
+                                  '--pattern', 'build.json', '--output', '-'))
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f'Release {tag} has no build metadata') from exc
+
+
 def api(path):
     return json.loads(command('gh', 'api', path))
 
@@ -126,7 +138,7 @@ def main():
     required = True
     previous = None
     if latest:
-        previous = json.loads(command('gh', 'release', 'download', latest['tagName'], '--repo', repo, '--pattern', 'build.json', '--output', '-'))
+        previous = release_metadata(latest['tagName'], repo)
         if previous['sha'] == sha and previous['channel'] == channel:
             if previous['fingerprint'] == fingerprint:
                 required = False
